@@ -12,22 +12,22 @@
 
     <left>
         <VBox styleClass="menu-lateral" spacing="8">
-            <Label text="Gestor Estoque" styleClass="marca-titulo"/>
-            <Label text="Controle de Insumos" styleClass="marca-subtitulo"/>
+            <Label text="Gestor de Estoque" styleClass="marca-titulo"/>
+            <Label fx:id="labelSubtituloApp" text="Controle de insumos" styleClass="marca-subtitulo"/>
 
-            <Button text="Catálogo Geral" onAction="#abrirCatalogo" styleClass="botao-menu">
+            <Button fx:id="btnMenuCatalogo" text="Catálogo Geral" onAction="#abrirCatalogo" styleClass="botao-menu">
                 <graphic>
                     <FontIcon iconLiteral="fth-package" iconSize="16" iconColor="#ECFDF5"/>
                 </graphic>
             </Button>
 
-            <Button text="Novo Item" onAction="#abrirNovoItem" styleClass="botao-menu">
+            <Button fx:id="btnMenuNovo" text="Novo Item" onAction="#abrirNovoItem" styleClass="botao-menu">
                 <graphic>
                     <FontIcon iconLiteral="fth-plus-circle" iconSize="16" iconColor="#ECFDF5"/>
                 </graphic>
             </Button>
 
-            <Button text="Reposição Crítica" onAction="#abrirReposicao" styleClass="botao-menu">
+            <Button fx:id="btnMenuReposicao" text="Reposição Crítica" onAction="#abrirReposicao" styleClass="botao-menu">
                 <graphic>
                     <FontIcon iconLiteral="fth-alert-triangle" iconSize="16" iconColor="#FDE68A"/>
                 </graphic>
@@ -35,7 +35,7 @@
 
             <Region VBox.vgrow="ALWAYS"/>
 
-            <Button text="Sincronizar API" onAction="#carregarDadosIniciais" styleClass="botao-menu">
+            <Button fx:id="btnMenuSincronizar" text="Sincronizar estoque" onAction="#carregarDadosIniciais" styleClass="botao-menu">
                 <graphic>
                     <FontIcon iconLiteral="fth-refresh-cw" iconSize="16" iconColor="#ECFDF5"/>
                 </graphic>

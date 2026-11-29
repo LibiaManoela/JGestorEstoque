@@ -1,34 +1,48 @@
 package br.com.estoque.controller;
 
 import br.com.estoque.model.ItemEstoque;
+import br.com.estoque.service.EstoqueApiService;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 //Tela 1: Controla a tabela geral, barra de busca, filtro por categoria e exclusão com confirmação.
-public class CatalogoController implements PrincipalController.ControladorFilho {
+public class CatalogoController {
 
+    @FXML private Label tituloCatalogo;
+    @FXML private Label subtituloCatalogo;
     @FXML private TextField campoBusca;
     @FXML private ComboBox<String> filtroCategoria;
+    @FXML private Button botaoEditar;
+    @FXML private Button botaoExcluir;
+
     @FXML private TableView<ItemEstoque> tabelaEstoque;
     @FXML private TableColumn<ItemEstoque, String> colSku;
     @FXML private TableColumn<ItemEstoque, String> colNome;
     @FXML private TableColumn<ItemEstoque, String> colCategoria;
     @FXML private TableColumn<ItemEstoque, Integer> colQuantidade;
     @FXML private TableColumn<ItemEstoque, Integer> colMinimo;
-    @FXML private TableColumn<ItemEstoque, Double> colPreco;
-    @FXML private Button botaoEditar;
-    @FXML private Button botaoExcluir;
+    @FXML private TableColumn<ItemEstoque, String> colPreco;
 
-    private PrincipalController principal;
+    private PrincipalController principalController;
+    private EstoqueApiService apiService;
+    private ObservableList<ItemEstoque> listaItens;
     private FilteredList<ItemEstoque> listaFiltrada;
 
     @FXML
@@ -38,102 +52,111 @@ public class CatalogoController implements PrincipalController.ControladorFilho 
         colCategoria.setCellValueFactory(new PropertyValueFactory<>("categoria"));
         colQuantidade.setCellValueFactory(new PropertyValueFactory<>("quantidade"));
         colMinimo.setCellValueFactory(new PropertyValueFactory<>("estoqueMinimo"));
-        colPreco.setCellValueFactory(new PropertyValueFactory<>("precoUnitario"));
+        colPreco.setCellValueFactory(cell -> {
+            Double valor = cell.getValue().getPrecoUnitario();
+            return new SimpleStringProperty(valor != null ? String.format("%.2f", valor) : "0,00");
+        });
 
-        tabelaEstoque.getSelectionModel().selectedItemProperty().addListener((obs, antigo, selecionado) -> {
-            boolean temSelecao = selecionado != null;
+        tabelaEstoque.getSelectionModel().selectedItemProperty().addListener((obs, antigo, novo) -> {
+            boolean temSelecao = novo != null;
             botaoEditar.setDisable(!temSelecao);
             botaoExcluir.setDisable(!temSelecao);
         });
     }
 
-    @Override
-    public void setPrincipalController(PrincipalController principal) {
-        this.principal = principal;
-        this.listaFiltrada = new FilteredList<>(principal.getListaItens(), p -> true);
+    public void inicializarContexto(PrincipalController principalController,
+                                    EstoqueApiService apiService,
+                                    ObservableList<ItemEstoque> listaItens) {
+        this.principalController = principalController;
+        this.apiService = apiService;
+        this.listaItens = listaItens;
+
+        this.listaFiltrada = new FilteredList<>(listaItens, p -> true);
         tabelaEstoque.setItems(listaFiltrada);
 
-        atualizarCategorias();
-        principal.getListaItens().addListener((ListChangeListener<ItemEstoque>) c -> atualizarCategorias());
-
+        listaItens.addListener((ListChangeListener<ItemEstoque>) c -> atualizarCategorias());
         campoBusca.textProperty().addListener((obs, antigo, novo) -> aplicarFiltros());
         filtroCategoria.valueProperty().addListener((obs, antigo, novo) -> aplicarFiltros());
+        atualizarCategorias();
     }
 
     private void atualizarCategorias() {
-        String selecaoAtual = filtroCategoria.getValue();
-        Set<String> categorias = principal.getListaItens().stream()
+        if (listaItens == null) return;
+        String todasLabel = "Todas as categorias";
+
+        List<String> categorias = listaItens.stream()
                 .map(ItemEstoque::getCategoria)
                 .filter(c -> c != null && !c.isBlank())
-                .collect(Collectors.toSet());
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
 
-        var opcoes = FXCollections.observableArrayList("Todas as categorias");
-        opcoes.addAll(categorias);
-        filtroCategoria.setItems(opcoes);
-
-        if (selecaoAtual != null && opcoes.contains(selecaoAtual)) {
-            filtroCategoria.setValue(selecaoAtual);
-        } else {
-            filtroCategoria.setValue("Todas as categorias");
-        }
+        filtroCategoria.getItems().clear();
+        filtroCategoria.getItems().add(todasLabel);
+        filtroCategoria.getItems().addAll(categorias);
+        filtroCategoria.setValue(todasLabel);
     }
 
     private void aplicarFiltros() {
+        if (listaFiltrada == null) return;
         String termo = campoBusca.getText() == null ? "" : campoBusca.getText().trim().toLowerCase();
-        String categoria = filtroCategoria.getValue();
+        String categoriaSelecionada = filtroCategoria.getValue();
+        String todasLabel = "Todas as categorias";
 
         listaFiltrada.setPredicate(item -> {
-            boolean bateBusca = termo.isEmpty()
+            boolean bateTexto = termo.isEmpty()
                     || (item.getNome() != null && item.getNome().toLowerCase().contains(termo))
                     || (item.getSku() != null && item.getSku().toLowerCase().contains(termo));
 
-            boolean bateCategoria = categoria == null
-                    || categoria.equals("Todas as categorias")
-                    || categoria.equalsIgnoreCase(item.getCategoria());
+            boolean bateCategoria = categoriaSelecionada == null
+                    || categoriaSelecionada.equals(todasLabel)
+                    || categoriaSelecionada.equals(item.getCategoria());
 
-            return bateBusca && bateCategoria;
+            return bateTexto && bateCategoria;
         });
     }
 
     @FXML
-    public void editarSelecionado() {
+    private void editarSelecionado() {
         ItemEstoque selecionado = tabelaEstoque.getSelectionModel().getSelectedItem();
         if (selecionado != null) {
-            principal.abrirFormulario(selecionado);
+            principalController.abrirFormulario(selecionado);
         }
     }
 
     @FXML
-    public void excluirSelecionado() {
+    private void excluirSelecionado() {
         ItemEstoque selecionado = tabelaEstoque.getSelectionModel().getSelectedItem();
         if (selecionado == null) return;
 
         Alert confirmacao = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmacao.setTitle("Confirmar Exclusão");
-        confirmacao.setHeaderText("Excluir item do estoque?");
-        confirmacao.setContentText("Deseja remover \"" + selecionado.getNome() + "\" (SKU: " + selecionado.getSku() + ")?");
-        confirmacao.getDialogPane().getStylesheets().add(getClass().getResource("/css/estilo.css").toExternalForm());
+        confirmacao.setTitle("Confirmar exclusão");
+        confirmacao.setHeaderText("Deseja remover \"" + selecionado.getNome() + "\"?");
+        confirmacao.setContentText("SKU: " + selecionado.getSku());
 
-        Optional<ButtonType> resultado = confirmacao.showAndWait();
-        if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
+        Optional<ButtonType> resposta = confirmacao.showAndWait();
+        if (resposta.isPresent() && resposta.get() == ButtonType.OK) {
             executarExclusao(selecionado);
         }
     }
 
     private void executarExclusao(ItemEstoque item) {
-        principal.exibirCarregando(true);
-        principal.ocultarBanner();
-
-        principal.getApiService().excluir(item.getId())
-                .thenRun(() -> Platform.runLater(() -> {
-                    principal.exibirCarregando(false);
-                    principal.getListaItens().remove(item);
-                    principal.exibirSucesso("Item \"" + item.getNome() + "\" excluído com sucesso.");
+        principalController.exibirCarregamento(true,
+                "Removendo item...");
+        apiService.excluirItem(item.getId())
+                .thenAccept(v -> Platform.runLater(() -> {
+                    listaItens.remove(item);
+                    principalController.exibirCarregamento(false, null);
+                    principalController.exibirSucesso(
+                            "Item removido com sucesso.");
                 }))
-                .exceptionally(erro -> {
+                .exceptionally(ex -> {
+                    principalController.registrarErroConsole("Falha ao excluir item do Supabase", ex);
                     Platform.runLater(() -> {
-                        principal.exibirCarregando(false);
-                        principal.exibirErro("Falha ao excluir o item na API.", () -> executarExclusao(item));
+                        principalController.exibirCarregamento(false, null);
+                        principalController.exibirErro(
+                                "Falha ao excluir item. Consulte o console para detalhes.",
+                                () -> executarExclusao(item));
                     });
                     return null;
                 });

@@ -1,13 +1,23 @@
 {
   "info": {
-    "name": "Gestor Estoque - API DummyJSON",
-    "description": "Coleção de testes dos endpoints utilizados pelo Gestor Estoque (GET, POST, PUT, DELETE e simulação de falha).",
+    "name": "Gestor Estoque - Supabase",
+    "description": "Coleção de testes da API REST do Supabase (GET, POST, PATCH e DELETE). Configure publishableKey no ambiente do Postman.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://dummyjson.com/products",
+      "value": "https://etrjqtjcsiednbpuawxo.supabase.co/rest/v1",
+      "type": "string"
+    },
+    {
+      "key": "table",
+      "value": "itens_estoque",
+      "type": "string"
+    },
+    {
+      "key": "publishableKey",
+      "value": "",
       "type": "string"
     }
   ],
@@ -21,14 +31,20 @@
             "key": "Accept",
             "value": "application/json",
             "type": "text"
+          },
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}",
+            "type": "text"
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}?limit=20",
-          "host": [
-            "{{baseUrl}}"
-          ],
+          "raw": "{{baseUrl}}/{{table}}?select=*&limit=20",
           "query": [
+            {
+              "key": "select",
+              "value": "*"
+            },
             {
               "key": "limit",
               "value": "20"
@@ -52,28 +68,32 @@
             "key": "Accept",
             "value": "application/json",
             "type": "text"
+          },
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation",
+            "type": "text"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Fio de Algodão 500m\",\n  \"sku\": \"MAT-042\",\n  \"category\": \"Matéria-Prima\",\n  \"stock\": 35,\n  \"minimumOrderQuantity\": 10,\n  \"price\": 18.90\n}"
+          "raw": "{\n  \"nome\": \"Fio de Algodão 500m\",\n  \"sku\": \"MAT-042\",\n  \"categoria\": \"Matéria-Prima\",\n  \"quantidade\": 35,\n  \"estoque_minimo\": 10,\n  \"preco_unitario\": 18.90\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/add",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "add"
-          ]
+          "raw": "{{baseUrl}}/{{table}}"
         }
       },
       "response": []
     },
     {
-      "name": "3. Atualizar Item / Reposição (PUT)",
+      "name": "3. Atualizar Item / Reposição (PATCH)",
       "request": {
-        "method": "PUT",
+        "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
@@ -84,19 +104,29 @@
             "key": "Accept",
             "value": "application/json",
             "type": "text"
+          },
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation",
+            "type": "text"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Essence Mascara Lash Princess\",\n  \"sku\": \"RCH45Q1A\",\n  \"category\": \"beauty\",\n  \"stock\": 50,\n  \"minimumOrderQuantity\": 24,\n  \"price\": 9.99\n}"
+          "raw": "{\n  \"quantidade\": 50\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/1",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "1"
+          "raw": "{{baseUrl}}/{{table}}?id=eq.1",
+          "query": [
+            {
+              "key": "id",
+              "value": "eq.1"
+            }
           ]
         }
       },
@@ -111,45 +141,24 @@
             "key": "Accept",
             "value": "application/json",
             "type": "text"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/1",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "1"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "5. Simular Falha de Comunicação (GET Erro)",
-      "request": {
-        "method": "GET",
-        "header": [
+          },
           {
-            "key": "Accept",
-            "value": "application/json",
+            "key": "apikey",
+            "value": "{{publishableKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation",
             "type": "text"
           }
         ],
         "url": {
-          "raw": "https://endpoint-inexistente.local/products?limit=20",
-          "protocol": "https",
-          "host": [
-            "endpoint-inexistente",
-            "local"
-          ],
-          "path": [
-            "products"
-          ],
+          "raw": "{{baseUrl}}/{{table}}?id=eq.1",
           "query": [
             {
-              "key": "limit",
-              "value": "20"
+              "key": "id",
+              "value": "eq.1"
             }
           ]
         }

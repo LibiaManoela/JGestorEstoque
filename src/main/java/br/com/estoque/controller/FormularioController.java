@@ -1,19 +1,34 @@
 package br.com.estoque.controller;
 
 import br.com.estoque.model.ItemEstoque;
+import br.com.estoque.service.EstoqueApiService;
 import br.com.estoque.validation.ValidadorEstoque;
 import javafx.application.Platform;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 
+import java.util.Locale;
 import java.util.Map;
 
 //Tela 2: Controla o formulário de cadastro e edição completa de insumos com exibição de erros.
 public class FormularioController {
+
     @FXML private Label tituloTela;
+    @FXML private Label subtituloFormulario;
+    @FXML private Label labelNome;
+    @FXML private Label labelSku;
+    @FXML private Label labelCategoria;
+    @FXML private Label labelQuantidade;
+    @FXML private Label labelMinimo;
+    @FXML private Label labelPreco;
+    @FXML private Button btnCancelar;
+    @FXML private Button btnSalvar;
+
     @FXML private TextField campoNome;
     @FXML private TextField campoSku;
     @FXML private ComboBox<String> campoCategoria;
@@ -28,154 +43,180 @@ public class FormularioController {
     @FXML private Label erroEstoqueMinimo;
     @FXML private Label erroPreco;
 
-    private PrincipalController principal;
-    private ItemEstoque itemEdicao;
-    private final ValidadorEstoque validador = new ValidadorEstoque();
+    private PrincipalController principalController;
+    private EstoqueApiService apiService;
+    private ObservableList<ItemEstoque> listaItens;
+    private ItemEstoque itemEmEdicao;
 
     @FXML
     public void initialize() {
-        campoCategoria.getItems().addAll(
-                "Matéria-Prima", "Ferramentas", "Eletrônicos", "Embalagens", "Escritório", "Outros"
-        );
+        atualizarOpcoesCategoria();
     }
 
-    public void configurar(PrincipalController principal, ItemEstoque itemEdicao) {
-        this.principal = principal;
-        this.itemEdicao = itemEdicao;
-        limparErrosVisuais();
+    public void inicializarContexto(PrincipalController principalController,
+                                    EstoqueApiService apiService,
+                                    ObservableList<ItemEstoque> listaItens,
+                                    ItemEstoque itemEmEdicao) {
+        this.principalController = principalController;
+        this.apiService = apiService;
+        this.listaItens = listaItens;
+        this.itemEmEdicao = itemEmEdicao;
+        atualizarTitulo();
 
-        if (itemEdicao != null) {
-            tituloTela.setText("Editar Item de Estoque");
-            campoNome.setText(itemEdicao.getNome());
-            campoSku.setText(itemEdicao.getSku());
-            campoCategoria.setValue(itemEdicao.getCategoria());
-            campoQuantidade.setText(String.valueOf(itemEdicao.getQuantidade()));
-            campoEstoqueMinimo.setText(String.valueOf(itemEdicao.getEstoqueMinimo()));
-            campoPreco.setText(String.valueOf(itemEdicao.getPrecoUnitario()));
-        } else {
-            tituloTela.setText("Cadastrar Novo Item");
+        if (itemEmEdicao != null) {
+            campoNome.setText(itemEmEdicao.getNome());
+            campoSku.setText(itemEmEdicao.getSku());
+            if (itemEmEdicao.getCategoria() != null
+                    && !campoCategoria.getItems().contains(itemEmEdicao.getCategoria())) {
+                campoCategoria.getItems().add(itemEmEdicao.getCategoria());
+            }
+            campoCategoria.setValue(itemEmEdicao.getCategoria());
+            campoQuantidade.setText(String.valueOf(itemEmEdicao.getQuantidade()));
+            campoEstoqueMinimo.setText(String.valueOf(itemEmEdicao.getEstoqueMinimo()));
+            campoPreco.setText(String.format("%.2f", itemEmEdicao.getPrecoUnitario()));
+        }
+    }
+
+    private void atualizarTitulo() {
+        tituloTela.setText(itemEmEdicao != null ? "Editar item do estoque" : "Cadastrar novo item");
+    }
+
+    private void atualizarOpcoesCategoria() {
+        String atual = campoCategoria.getValue();
+        campoCategoria.getItems().clear();
+        campoCategoria.getItems().addAll(
+                "Matéria-prima", "Embalagens", "Ferramentas", "Eletrônicos", "Cosméticos", "Outros"
+        );
+        if (atual != null) {
+            if (!campoCategoria.getItems().contains(atual)) {
+                campoCategoria.getItems().add(atual);
+            }
+            campoCategoria.setValue(atual);
         }
     }
 
     @FXML
-    public void salvar() {
+    private void salvar() {
         limparErrosVisuais();
 
-        Map<String, String> erros = validador.validarCamposBrutos(
-                campoNome.getText(),
-                campoSku.getText(),
-                campoCategoria.getValue(),
-                campoQuantidade.getText(),
-                campoEstoqueMinimo.getText(),
-                campoPreco.getText()
+        String nome = campoNome.getText();
+        String sku = campoSku.getText() != null
+                ? campoSku.getText().trim().toUpperCase(Locale.ROOT)
+                : "";
+        String categoria = campoCategoria.getValue();
+        String qtdTexto = campoQuantidade.getText();
+        String minTexto = campoEstoqueMinimo.getText();
+        String precoTexto = campoPreco.getText();
+
+        Map<String, String> erros = ValidadorEstoque.validarFormulario(
+                nome, sku, categoria, qtdTexto, minTexto, precoTexto
         );
 
         if (!erros.isEmpty()) {
-            exibirErrosCampos(erros);
+            exibirErrosNosCampos(erros);
             return;
         }
 
-        ItemEstoque dados = new ItemEstoque(
-                itemEdicao != null ? itemEdicao.getId() : null,
-                campoNome.getText().trim(),
-                campoSku.getText().trim().toUpperCase(),
-                campoCategoria.getValue(),
-                Integer.parseInt(campoQuantidade.getText().trim()),
-                Integer.parseInt(campoEstoqueMinimo.getText().trim()),
-                Double.parseDouble(campoPreco.getText().trim().replace(",", "."))
-        );
+        int quantidade = Integer.parseInt(qtdTexto.trim());
+        int minimo = Integer.parseInt(minTexto.trim());
+        double preco = Double.parseDouble(precoTexto.trim().replace(",", "."));
 
-        if (itemEdicao == null) {
-            enviarCriacao(dados);
+        if (itemEmEdicao == null) {
+            ItemEstoque novoItem = new ItemEstoque(null, nome.trim(), sku, categoria, quantidade, minimo, preco);
+            enviarCriacao(novoItem);
         } else {
-            enviarAtualizacao(dados);
+            ItemEstoque alteracoes = new ItemEstoque(
+                    itemEmEdicao.getId(), nome.trim(), sku, categoria, quantidade, minimo, preco);
+            enviarAtualizacao(alteracoes);
         }
     }
 
     private void enviarCriacao(ItemEstoque novoItem) {
-        principal.exibirCarregando(true);
-        principal.ocultarBanner();
-
-        principal.getApiService().criar(novoItem)
-                .thenAccept(criado -> Platform.runLater(() -> {
-                    principal.exibirCarregando(false);
-                    novoItem.setId(criado.getId() != null ? criado.getId() : (int) (System.currentTimeMillis() % 10000));
-                    principal.getListaItens().add(0, novoItem);
-                    principal.exibirSucesso("Item \"" + novoItem.getNome() + "\" cadastrado com sucesso.");
-                    principal.abrirCatalogo();
+        principalController.exibirCarregamento(true,
+                "Cadastrando item...");
+        apiService.criarItem(novoItem)
+                .thenAccept(itemCriado -> Platform.runLater(() -> {
+                    listaItens.add(0, itemCriado);
+                    principalController.exibirCarregamento(false, null);
+                    principalController.exibirSucesso(
+                            "Item cadastrado com sucesso.");
+                    principalController.abrirCatalogo();
                 }))
-                .exceptionally(erro -> {
+                .exceptionally(ex -> {
+                    principalController.registrarErroConsole("Falha ao cadastrar item no Supabase", ex);
                     Platform.runLater(() -> {
-                        principal.exibirCarregando(false);
-                        principal.exibirErro("Falha ao cadastrar item na API.", () -> enviarCriacao(novoItem));
+                        principalController.exibirCarregamento(false, null);
+                        principalController.exibirErro(
+                                "Falha ao cadastrar item. Consulte o console para detalhes.",
+                                () -> enviarCriacao(novoItem));
                     });
                     return null;
                 });
     }
 
-    private void enviarAtualizacao(ItemEstoque itemAtualizado) {
-        principal.exibirCarregando(true);
-        principal.ocultarBanner();
-
-        principal.getApiService().atualizar(itemAtualizado)
-                .thenAccept(resposta -> Platform.runLater(() -> {
-                    principal.exibirCarregando(false);
-                    aplicarAtualizacaoNaLista(itemAtualizado);
-                    principal.exibirSucesso("Item \"" + itemAtualizado.getNome() + "\" atualizado com sucesso.");
-                    principal.abrirCatalogo();
+    private void enviarAtualizacao(ItemEstoque item) {
+        principalController.exibirCarregamento(true,
+                "Salvando alterações...");
+        apiService.atualizarItem(item)
+                .thenAccept(itemAtualizado -> Platform.runLater(() -> {
+                    itemEmEdicao.setNome(itemAtualizado.getNome());
+                    itemEmEdicao.setSku(itemAtualizado.getSku());
+                    itemEmEdicao.setCategoria(itemAtualizado.getCategoria());
+                    itemEmEdicao.setQuantidade(itemAtualizado.getQuantidade());
+                    itemEmEdicao.setEstoqueMinimo(itemAtualizado.getEstoqueMinimo());
+                    itemEmEdicao.setPrecoUnitario(itemAtualizado.getPrecoUnitario());
+                    principalController.exibirCarregamento(false, null);
+                    principalController.exibirSucesso(
+                            "Item atualizado com sucesso.");
+                    principalController.abrirCatalogo();
                 }))
-                .exceptionally(erro -> {
+                .exceptionally(ex -> {
+                    principalController.registrarErroConsole("Falha ao atualizar item no Supabase", ex);
                     Platform.runLater(() -> {
-                        principal.exibirCarregando(false);
-                        principal.exibirErro("Falha ao atualizar o item na API.", () -> enviarAtualizacao(itemAtualizado));
+                        principalController.exibirCarregamento(false, null);
+                        principalController.exibirErro(
+                                "Falha ao atualizar item. Consulte o console para detalhes.",
+                                () -> enviarAtualizacao(item));
                     });
                     return null;
                 });
-    }
-
-    private void aplicarAtualizacaoNaLista(ItemEstoque atualizado) {
-        int indice = principal.getListaItens().indexOf(itemEdicao);
-        if (indice >= 0) {
-            principal.getListaItens().set(indice, atualizado);
-        }
     }
 
     @FXML
-    public void cancelar() {
-        principal.abrirCatalogo();
-    }
-
-    private void exibirErrosCampos(Map<String, String> erros) {
-        aplicarErro(campoNome, erroNome, erros.get("nome"));
-        aplicarErro(campoSku, erroSku, erros.get("sku"));
-        aplicarErro(campoCategoria, erroCategoria, erros.get("categoria"));
-        aplicarErro(campoQuantidade, erroQuantidade, erros.get("quantidade"));
-        aplicarErro(campoEstoqueMinimo, erroEstoqueMinimo, erros.get("estoqueMinimo"));
-        aplicarErro(campoPreco, erroPreco, erros.get("preco"));
-    }
-
-    private void aplicarErro(Control campo, Label labelErro, String mensagem) {
-        if (mensagem != null) {
-            if (!campo.getStyleClass().contains("campo-invalido")) {
-                campo.getStyleClass().add("campo-invalido");
-            }
-            labelErro.setText(mensagem);
-            labelErro.setVisible(true);
-            labelErro.setManaged(true);
-        }
+    private void cancelar() {
+        principalController.abrirCatalogo();
     }
 
     private void limparErrosVisuais() {
-        Control[] campos = {campoNome, campoSku, campoCategoria, campoQuantidade, campoEstoqueMinimo, campoPreco};
-        Label[] labels = {erroNome, erroSku, erroCategoria, erroQuantidade, erroEstoqueMinimo, erroPreco};
+        ocultarErro(campoNome, erroNome);
+        ocultarErro(campoSku, erroSku);
+        ocultarErro(campoCategoria, erroCategoria);
+        ocultarErro(campoQuantidade, erroQuantidade);
+        ocultarErro(campoEstoqueMinimo, erroEstoqueMinimo);
+        ocultarErro(campoPreco, erroPreco);
+    }
 
-        for (Control c : campos) {
-            c.getStyleClass().remove("campo-invalido");
+    private void ocultarErro(Control campo, Label rotuloErro) {
+        campo.getStyleClass().remove("campo-invalido");
+        rotuloErro.setVisible(false);
+        rotuloErro.setManaged(false);
+    }
+
+    private void exibirErrosNosCampos(Map<String, String> erros) {
+        if (erros.containsKey("nome")) marcarErro(campoNome, erroNome, erros.get("nome"));
+        if (erros.containsKey("sku")) marcarErro(campoSku, erroSku, erros.get("sku"));
+        if (erros.containsKey("categoria")) marcarErro(campoCategoria, erroCategoria, erros.get("categoria"));
+        if (erros.containsKey("quantidade")) marcarErro(campoQuantidade, erroQuantidade, erros.get("quantidade"));
+        if (erros.containsKey("estoqueMinimo")) marcarErro(campoEstoqueMinimo, erroEstoqueMinimo, erros.get("estoqueMinimo"));
+        if (erros.containsKey("preco")) marcarErro(campoPreco, erroPreco, erros.get("preco"));
+    }
+
+    private void marcarErro(Control campo, Label rotuloErro, String mensagem) {
+        if (!campo.getStyleClass().contains("campo-invalido")) {
+            campo.getStyleClass().add("campo-invalido");
         }
-        for (Label l : labels) {
-            l.setText("");
-            l.setVisible(false);
-            l.setManaged(false);
-        }
+        rotuloErro.setText(mensagem);
+        rotuloErro.setVisible(true);
+        rotuloErro.setManaged(true);
     }
 }

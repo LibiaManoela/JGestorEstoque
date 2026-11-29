@@ -8,6 +8,19 @@ import java.util.regex.Pattern;
 public class ValidadorEstoque {
     private static final Pattern PADRAO_SKU = Pattern.compile("^[A-Z0-9-]{4,15}$");
 
+    public static Map<String, String> validarFormulario(
+            String nome,
+            String sku,
+            String categoria,
+            String quantidadeTexto,
+            String estoqueMinimoTexto,
+            String precoTexto
+    ) {
+        return new ValidadorEstoque().validarCamposBrutos(
+                nome, sku, categoria, quantidadeTexto, estoqueMinimoTexto, precoTexto
+        );
+    }
+
     public Map<String, String> validarCamposBrutos(
             String nome,
             String sku,
@@ -65,7 +78,7 @@ public class ValidadorEstoque {
         } else {
             try {
                 double preco = Double.parseDouble(precoTexto.trim().replace(",", "."));
-                if (preco <= 0.0 || preco > 1000000.0) {
+                if (!Double.isFinite(preco) || preco <= 0.0 || preco > 1000000.0) {
                     erros.put("preco", "O preço deve ser maior que R$ 0,00 e até R$ 1.000.000,00.");
                 }
             } catch (NumberFormatException e) {

@@ -1,37 +1,41 @@
 package br.com.estoque.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 //Modelo de dados do material (id, nome, sku, categoria, quantidade, estoqueMinimo, precoUnitario).
 @JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ItemEstoque {
 
     @JsonProperty("id")
     private Integer id;
 
-    @JsonProperty("title")
+    @JsonProperty("nome")
     private String nome;
 
     @JsonProperty("sku")
     private String sku;
 
-    @JsonProperty("category")
+    @JsonProperty("categoria")
     private String categoria;
 
-    @JsonProperty("stock")
+    @JsonProperty("quantidade")
     private Integer quantidade;
 
-    @JsonProperty("minimumOrderQuantity")
+    @JsonProperty("estoque_minimo")
     private Integer estoqueMinimo;
 
-    @JsonProperty("price")
+    @JsonProperty("preco_unitario")
     private Double precoUnitario;
 
     public ItemEstoque() {
     }
 
-    public ItemEstoque(Integer id, String nome, String sku, String categoria, Integer quantidade, Integer estoqueMinimo, Double precoUnitario) {
+    public ItemEstoque(Integer id, String nome, String sku, String categoria,
+                       Integer quantidade, Integer estoqueMinimo, Double precoUnitario) {
         this.id = id;
         this.nome = nome;
         this.sku = sku;
@@ -41,66 +45,30 @@ public class ItemEstoque {
         this.precoUnitario = precoUnitario;
     }
 
+    @JsonIgnore
     public boolean isEstoqueCritico() {
-        if (quantidade == null || estoqueMinimo == null) {
-            return false;
-        }
-        return quantidade <= estoqueMinimo;
+        return quantidade != null && estoqueMinimo != null && quantidade <= estoqueMinimo;
     }
 
-    public Integer getId() {
-        return id;
-    }
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
-    public void setId(Integer id) {
-        this.id = id;
-    }
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
 
-    public String getNome() {
-        return nome;
-    }
+    public String getSku() { return sku; }
+    public void setSku(String sku) { this.sku = sku; }
 
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
 
-    public String getSku() {
-        return sku;
-    }
+    public Integer getQuantidade() { return quantidade; }
+    public void setQuantidade(Integer quantidade) { this.quantidade = quantidade; }
 
-    public void setSku(String sku) {
-        this.sku = sku;
-    }
+    public Integer getEstoqueMinimo() { return estoqueMinimo; }
+    public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
 
-    public String getCategoria() {
-        return categoria;
-    }
+    public Double getPrecoUnitario() { return precoUnitario; }
+    public void setPrecoUnitario(Double precoUnitario) { this.precoUnitario = precoUnitario; }
 
-    public void setCategoria(String categoria) {
-        this.categoria = categoria;
-    }
-
-    public Integer getQuantidade() {
-        return quantidade;
-    }
-
-    public void setQuantidade(Integer quantidade) {
-        this.quantidade = quantidade;
-    }
-
-    public Integer getEstoqueMinimo() {
-        return estoqueMinimo;
-    }
-
-    public void setEstoqueMinimo(Integer estoqueMinimo) {
-        this.estoqueMinimo = estoqueMinimo;
-    }
-
-    public Double getPrecoUnitario() {
-        return precoUnitario;
-    }
-
-    public void setPrecoUnitario(Double precoUnitario) {
-        this.precoUnitario = precoUnitario;
-    }
 }

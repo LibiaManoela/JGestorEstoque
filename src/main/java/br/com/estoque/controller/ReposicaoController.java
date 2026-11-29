@@ -1,24 +1,36 @@
 package br.com.estoque.controller;
 
 import br.com.estoque.model.ItemEstoque;
+import br.com.estoque.service.EstoqueApiService;
 import javafx.application.Platform;
+import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 
-//Tela 3: Exibe itens com estoque abaixo do mínimo e permite ajuste rápido de quantidade (PUT).
-public class ReposicaoController implements PrincipalController.ControladorFilho {
+//Tela 3: Exibe itens com estoque abaixo do mínimo e permite ajuste rápido de quantidade (PATCH).
+public class ReposicaoController {
+
+    @FXML private Label tituloReposicao;
+    @FXML private Label subtituloReposicao;
+    @FXML private Label labelQtdRepor;
+    @FXML private Spinner<Integer> spinnerQuantidadeRepor;
+    @FXML private Button botaoRepor;
 
     @FXML private TableView<ItemEstoque> tabelaCriticos;
     @FXML private TableColumn<ItemEstoque, String> colSku;
     @FXML private TableColumn<ItemEstoque, String> colNome;
     @FXML private TableColumn<ItemEstoque, Integer> colQuantidade;
     @FXML private TableColumn<ItemEstoque, Integer> colMinimo;
-    @FXML private Spinner<Integer> spinnerQuantidadeRepor;
-    @FXML private Button botaoRepor;
 
-    private PrincipalController principal;
+    private PrincipalController principalController;
+    private EstoqueApiService apiService;
     private FilteredList<ItemEstoque> itensCriticos;
 
     @FXML
@@ -28,44 +40,60 @@ public class ReposicaoController implements PrincipalController.ControladorFilho
         colQuantidade.setCellValueFactory(new PropertyValueFactory<>("quantidade"));
         colMinimo.setCellValueFactory(new PropertyValueFactory<>("estoqueMinimo"));
 
-        spinnerQuantidadeRepor.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 500, 10));
+        spinnerQuantidadeRepor.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 10000, 10)
+        );
 
-        tabelaCriticos.getSelectionModel().selectedItemProperty().addListener((obs, antigo, selecionado) -> {
-            botaoRepor.setDisable(selecionado == null);
-        });
+        tabelaCriticos.getSelectionModel().selectedItemProperty().addListener((obs, antigo, novo) ->
+                botaoRepor.setDisable(novo == null)
+        );
     }
 
-    @Override
-    public void setPrincipalController(PrincipalController principal) {
-        this.principal = principal;
-        this.itensCriticos = new FilteredList<>(principal.getListaItens(), ItemEstoque::isEstoqueCritico);
+    public void inicializarContexto(PrincipalController principalController,
+                                    EstoqueApiService apiService,
+                                    ObservableList<ItemEstoque> listaItens) {
+        this.principalController = principalController;
+        this.apiService = apiService;
+        this.itensCriticos = new FilteredList<>(listaItens, ItemEstoque::isEstoqueCritico);
         tabelaCriticos.setItems(itensCriticos);
     }
 
     @FXML
-    public void registrarReposicao() {
+    private void registrarReposicao() {
         ItemEstoque selecionado = tabelaCriticos.getSelectionModel().getSelectedItem();
         if (selecionado == null) return;
 
-        int adicionar = spinnerQuantidadeRepor.getValue();
-        int quantidadeAnterior = selecionado.getQuantidade();
-        selecionado.setQuantidade(quantidadeAnterior + adicionar);
+        Integer quantidadeAtual = selecionado.getQuantidade();
+        int quantidadeAdicionar = spinnerQuantidadeRepor.getValue();
+        if (quantidadeAtual == null || (long) quantidadeAtual + quantidadeAdicionar > 100000) {
+            principalController.exibirErro(
+                    "A reposição ultrapassa o limite de 100.000 unidades.",
+                    null);
+            return;
+        }
 
-        principal.exibirCarregando(true);
-        principal.ocultarBanner();
+        int quantidadeAnterior = quantidadeAtual;
+        selecionado.setQuantidade(quantidadeAnterior + quantidadeAdicionar);
 
-        principal.getApiService().atualizar(selecionado)
-                .thenAccept(resposta -> Platform.runLater(() -> {
-                    principal.exibirCarregando(false);
+        principalController.exibirCarregamento(true,
+                "Registrando reposição...");
+        apiService.atualizarItem(selecionado)
+                .thenAccept(itemAtualizado -> Platform.runLater(() -> {
                     tabelaCriticos.refresh();
-                    principal.exibirSucesso("Reposição de +" + adicionar + " un. registrada para \"" + selecionado.getNome() + "\".");
+                    itensCriticos.setPredicate(ItemEstoque::isEstoqueCritico);
+                    principalController.exibirCarregamento(false, null);
+                    principalController.exibirSucesso(
+                            "Estoque atualizado para " + selecionado.getQuantidade() + " unidades.");
                 }))
-                .exceptionally(erro -> {
+                .exceptionally(ex -> {
+                    principalController.registrarErroConsole("Falha ao registrar reposição no Supabase", ex);
                     Platform.runLater(() -> {
                         selecionado.setQuantidade(quantidadeAnterior);
                         tabelaCriticos.refresh();
-                        principal.exibirCarregando(false);
-                        principal.exibirErro("Falha ao sincronizar reposição com o servidor.", this::registrarReposicao);
+                        principalController.exibirCarregamento(false, null);
+                        principalController.exibirErro(
+                                "Falha ao registrar reposição. Consulte o console para detalhes.",
+                                this::registrarReposicao);
                     });
                     return null;
                 });

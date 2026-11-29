@@ -3,19 +3,19 @@
 .root {
     -fx-font-family: "Segoe UI", "Inter", system-ui, sans-serif;
     -fx-font-size: 14px;
-    -fx-background-color: #F8FAFC;
+    -fx-background-color: #F4F7F5;
     -fx-text-fill: #0F172A;
 }
 
 /* Barra Lateral (Navegação) */
 .menu-lateral {
     -fx-background-color: #1B4332;
-    -fx-padding: 24 16 24 16;
-    -fx-pref-width: 240;
+    -fx-padding: 28 18 22 18;
+    -fx-pref-width: 252;
 }
 
 .marca-titulo {
-    -fx-font-size: 20px;
+    -fx-font-size: 21px;
     -fx-font-weight: bold;
     -fx-text-fill: #FFFFFF;
 }
@@ -23,7 +23,7 @@
 .marca-subtitulo {
     -fx-font-size: 12px;
     -fx-text-fill: #A7F3D0;
-    -fx-padding: 0 0 20 0;
+    -fx-padding: 0 0 24 0;
 }
 
 .botao-menu {
@@ -33,13 +33,19 @@
     -fx-font-weight: 600;
     -fx-alignment: CENTER_LEFT;
     -fx-padding: 12 14 12 14;
-    -fx-background-radius: 8;
+    -fx-background-radius: 9;
     -fx-cursor: hand;
     -fx-max-width: Infinity;
 }
 
 .botao-menu:hover {
     -fx-background-color: #2D6A4F;
+}
+
+.botao-menu:focused,
+.botao-simulacao:focused {
+    -fx-border-color: #A7F3D0;
+    -fx-border-radius: 9;
 }
 
 .botao-simulacao {
@@ -66,8 +72,8 @@
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E2E8F0;
     -fx-border-width: 0 0 1 0;
-    -fx-padding: 12 24 12 24;
-    -fx-min-height: 54;
+    -fx-padding: 14 28 14 28;
+    -fx-min-height: 62;
 }
 
 .banner-sucesso {
@@ -98,11 +104,12 @@
 
 /* Cabeçalhos e Cartões de Conteúdo */
 .painel-tela {
-    -fx-padding: 28 32 28 32;
+    -fx-padding: 30 34 32 34;
+    -fx-spacing: 20;
 }
 
 .titulo-pagina {
-    -fx-font-size: 22px;
+    -fx-font-size: 24px;
     -fx-font-weight: bold;
     -fx-text-fill: #0F172A;
 }
@@ -110,14 +117,16 @@
 .subtitulo-pagina {
     -fx-font-size: 13px;
     -fx-text-fill: #64748B;
+    -fx-wrap-text: true;
 }
 
 .cartao {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E2E8F0;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
-    -fx-padding: 20;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 20 22 20 22;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.035), 12, 0.08, 0, 3);
 }
 
 /* Botões Padrão */
@@ -134,6 +143,10 @@
     -fx-background-color: #2D6A4F;
 }
 
+.botao-primario:pressed {
+    -fx-background-color: #143729;
+}
+
 .botao-secundario {
     -fx-background-color: #FFFFFF;
     -fx-text-fill: #334155;
@@ -147,6 +160,21 @@
 
 .botao-secundario:hover {
     -fx-background-color: #F1F5F9;
+}
+
+.botao-secundario:focused,
+.botao-primario:focused,
+.botao-perigo:focused {
+    -fx-border-color: #52B788;
+    -fx-border-width: 2;
+    -fx-border-radius: 7;
+}
+
+.botao-primario:disabled,
+.botao-secundario:disabled,
+.botao-perigo:disabled {
+    -fx-opacity: 0.55;
+    -fx-cursor: default;
 }
 
 .botao-perigo {
@@ -172,15 +200,18 @@
 .text-field, .combo-box, .spinner {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #CBD5E1;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
-    -fx-padding: 4 8 4 8;
-    -fx-pref-height: 36;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-padding: 5 10 5 10;
+    -fx-pref-height: 38;
 }
 
-.text-field:focused, .combo-box:focused {
-    -fx-border-color: #1B4332;
+.text-field:focused,
+.combo-box:focused,
+.spinner:focused {
+    -fx-border-color: #40916C;
     -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(64, 145, 108, 0.12), 7, 0.1, 0, 1);
 }
 
 .campo-invalido {
@@ -199,27 +230,71 @@
 .table-view {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E2E8F0;
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 2;
 }
 
 .table-view .column-header-background {
     -fx-background-color: #F1F5F9;
+    -fx-background-radius: 9 9 0 0;
 }
 
 .table-view .column-header .label {
     -fx-text-fill: #475569;
     -fx-font-weight: bold;
     -fx-font-size: 12px;
+    -fx-padding: 12 10 12 10;
+}
+
+.table-view .table-cell {
+    -fx-padding: 11 10 11 10;
+    -fx-border-color: transparent transparent #F1F5F9 transparent;
+}
+
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-cell-size: 42px;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #FBFCFB;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #F0F7F3;
+}
+
+.table-row-cell:empty {
+    -fx-background-color: #FFFFFF;
 }
 
 .table-row-cell:selected {
-    -fx-background-color: #D1FAE5;
-    -fx-text-fill: #064E3B;
+    -fx-background-color: #DDF2E6;
+    -fx-text-fill: #1B4332;
 }
 
 .table-row-cell:selected .text {
-    -fx-fill: #064E3B;
+    -fx-fill: #1B4332;
+}
+
+.texto-vazio {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 13px;
+}
+
+.form-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.form-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.acoes-formulario {
+    -fx-padding: 6 0 0 0;
 }
 
 /* Espaçamento entre ícones Ikonli e textos */

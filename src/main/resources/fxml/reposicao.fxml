@@ -12,15 +12,15 @@
       styleClass="painel-tela" spacing="18">
 
     <VBox spacing="4">
-        <Label text="Painel de Reposição Crítica" styleClass="titulo-pagina"/>
-        <Label text="Itens com quantidade atual igual ou inferior ao estoque mínimo definido."
+        <Label fx:id="tituloReposicao" text="Reposição crítica" styleClass="titulo-pagina"/>
+        <Label fx:id="subtituloReposicao" text="Itens cuja quantidade está no limite mínimo ou abaixo dele."
                styleClass="subtitulo-pagina"/>
     </VBox>
 
     <HBox styleClass="cartao" spacing="14" alignment="CENTER_LEFT">
-        <Label text="Quantidade a adicionar ao item selecionado:" styleClass="rotulo-campo"/>
+        <Label fx:id="labelQtdRepor" text="Quantidade para adicionar:" styleClass="rotulo-campo"/>
         <Spinner fx:id="spinnerQuantidadeRepor" prefWidth="110" editable="true"/>
-        <Button fx:id="botaoRepor" text="Registrar Entrada"
+        <Button fx:id="botaoRepor" text="Registrar reposição"
                 onAction="#registrarReposicao"
                 styleClass="botao-primario" disable="true">
             <graphic>
@@ -30,6 +30,9 @@
     </HBox>
 
     <TableView fx:id="tabelaCriticos" VBox.vgrow="ALWAYS">
+        <placeholder>
+            <Label text="Nenhum item precisa de reposição." styleClass="texto-vazio"/>
+        </placeholder>
         <columns>
             <TableColumn fx:id="colSku" text="SKU" prefWidth="140"/>
             <TableColumn fx:id="colNome" text="Material em Alerta" prefWidth="340"/>

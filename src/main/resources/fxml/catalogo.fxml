@@ -13,19 +13,20 @@
 
     <HBox alignment="CENTER_LEFT">
         <VBox spacing="4" HBox.hgrow="ALWAYS">
-            <Label text="Catálogo de Itens em Estoque" styleClass="titulo-pagina"/>
-            <Label text="Consulte, filtre, edite ou remova materiais cadastrados no sistema." styleClass="subtitulo-pagina"/>
+            <Label fx:id="tituloCatalogo" text="Catálogo de estoque" styleClass="titulo-pagina"/>
+            <Label fx:id="subtituloCatalogo" text="Consulte, filtre, edite ou remova os materiais cadastrados."
+                   styleClass="subtitulo-pagina"/>
         </VBox>
 
         <HBox spacing="10">
-            <Button fx:id="botaoEditar" text="Editar Selecionado" onAction="#editarSelecionado"
+            <Button fx:id="botaoEditar" text="Editar item" onAction="#editarSelecionado"
                     styleClass="botao-secundario" disable="true">
                 <graphic>
                     <FontIcon iconLiteral="fth-edit-2" iconSize="15" iconColor="#334155"/>
                 </graphic>
             </Button>
 
-            <Button fx:id="botaoExcluir" text="Excluir" onAction="#excluirSelecionado"
+            <Button fx:id="botaoExcluir" text="Excluir item" onAction="#excluirSelecionado"
                     styleClass="botao-perigo" disable="true">
                 <graphic>
                     <FontIcon iconLiteral="fth-trash-2" iconSize="15" iconColor="#FFFFFF"/>
@@ -36,12 +37,15 @@
 
     <HBox styleClass="cartao" spacing="12" alignment="CENTER_LEFT">
         <FontIcon iconLiteral="fth-search" iconSize="17" iconColor="#64748B"/>
-        <TextField fx:id="campoBusca" promptText="Buscar por nome ou código SKU..." HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="campoBusca" promptText="Buscar por nome ou SKU..." HBox.hgrow="ALWAYS"/>
         <FontIcon iconLiteral="fth-filter" iconSize="16" iconColor="#64748B"/>
         <ComboBox fx:id="filtroCategoria" prefWidth="230"/>
     </HBox>
 
     <TableView fx:id="tabelaEstoque" VBox.vgrow="ALWAYS">
+        <placeholder>
+            <Label text="Nenhum item encontrado." styleClass="texto-vazio"/>
+        </placeholder>
         <columns>
             <TableColumn fx:id="colSku" text="SKU" prefWidth="120"/>
             <TableColumn fx:id="colNome" text="Nome do Material" prefWidth="280"/>

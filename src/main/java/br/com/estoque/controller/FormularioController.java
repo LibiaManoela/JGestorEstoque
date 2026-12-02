@@ -15,7 +15,7 @@ import javafx.scene.control.TextField;
 import java.util.Locale;
 import java.util.Map;
 
-//Tela 2: Controla o formulário de cadastro e edição completa de insumos com exibição de erros.
+// Tela 2: Controla o formulário de cadastro e edição completa de insumos com exibição de erros.
 public class FormularioController {
 
     @FXML private Label tituloTela;

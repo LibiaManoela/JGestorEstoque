@@ -12,6 +12,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ToggleButton;
+import java.util.prefs.Preferences;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 
@@ -19,7 +20,7 @@ import java.io.IOException;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 
-//Controla a navegação entre as 3 telas, o estado da lista em memória e os avisos de carregamento/erro.
+// Controla a navegação entre as 3 telas, o estado da lista em memória e os avisos de carregamento/erro.
 public class PrincipalController {
 
     @FXML private Label labelSubtituloApp;
@@ -28,6 +29,7 @@ public class PrincipalController {
     @FXML private Button btnMenuReposicao;
     @FXML private Button btnMenuSincronizar;
     @FXML private ToggleButton botaoSimularFalha;
+    @FXML private Button botaoTema;
 
     @FXML private ProgressIndicator indicadorCarregamento;
     @FXML private HBox bannerStatus;
@@ -39,11 +41,30 @@ public class PrincipalController {
     private final ObservableList<ItemEstoque> listaItens = FXCollections.observableArrayList();
 
     private Runnable ultimaAcaoFalha;
+    private final Preferences preferencias = Preferences.userNodeForPackage(PrincipalController.class);
+    private static final String CHAVE_TEMA = "temaEscuro";
 
     @FXML
     public void initialize() {
+        javafx.application.Platform.runLater(() -> aplicarTema(preferencias.getBoolean(CHAVE_TEMA, false)));
         carregarDadosIniciais();
         abrirCatalogo();
+    }
+
+
+    @FXML
+    private void alternarTema() {
+        boolean escuro = !areaConteudo.getScene().getRoot().getStyleClass().contains("tema-escuro");
+        aplicarTema(escuro);
+        preferencias.putBoolean(CHAVE_TEMA, escuro);
+    }
+
+    private void aplicarTema(boolean escuro) {
+        Parent raiz = areaConteudo == null ? null : areaConteudo.getScene() == null ? null : areaConteudo.getScene().getRoot();
+        if (raiz == null) return;
+        raiz.getStyleClass().remove("tema-escuro");
+        if (escuro) raiz.getStyleClass().add("tema-escuro");
+        if (botaoTema != null) botaoTema.setText(escuro ? "Modo claro" : "Modo escuro");
     }
 
     @FXML

@@ -35,6 +35,12 @@
 
             <Region VBox.vgrow="ALWAYS"/>
 
+            <Button fx:id="botaoTema" text="Modo escuro" onAction="#alternarTema" styleClass="botao-menu">
+                <graphic>
+                    <FontIcon iconLiteral="fth-moon" iconSize="16" iconColor="#ECFDF5"/>
+                </graphic>
+            </Button>
+
             <Button fx:id="btnMenuSincronizar" text="Sincronizar estoque" onAction="#carregarDadosIniciais" styleClass="botao-menu">
                 <graphic>
                     <FontIcon iconLiteral="fth-refresh-cw" iconSize="16" iconColor="#ECFDF5"/>

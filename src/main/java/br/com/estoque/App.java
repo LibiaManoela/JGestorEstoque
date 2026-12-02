@@ -6,7 +6,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
-//Ponto de entrada da aplicação; carrega a janela principal (Stage) e aplica o CSS global.
+// Ponto de entrada da aplicação; carrega a janela principal (Stage) e aplica o CSS global.
 public class App extends Application {
     @Override
     public void start(Stage stage) throws Exception {
@@ -17,8 +17,8 @@ public class App extends Application {
         scene.getStylesheets().add(getClass().getResource("/css/estilo.css").toExternalForm());
 
         stage.setTitle("Gestor Estoque — Controle de Materiais e Insumos");
-        stage.setMinWidth(960);
-        stage.setMinHeight(640);
+        stage.setMinWidth(820);
+        stage.setMinHeight(600);
         stage.setScene(scene);
         stage.show();
     }

@@ -93,7 +93,7 @@ src/main/
 │   ├── controller/
 │   │   ├── PrincipalController.java # Gerencia o menu lateral, troca de telas, loading e banners de rede
 │   │   ├── CatalogoController.java  # Tabela principal, busca em tempo real, filtro por categoria e exclusão
-│   │   ├── FormularioController.java# Cadastro (POST) e edição (PATCH) com feedback visual de erros
+│   │   ├── FormularioController.java # Cadastro (POST) e edição (PATCH) com feedback visual de erros
 │   │   └── ReposicaoController.java # Filtra itens abaixo do mínimo e executa entradas rápidas (PATCH)
 │   ├── model/
 │   │   ├── ItemEstoque.java         # Modelo de domínio mapeado com anotações Jackson
@@ -103,4 +103,12 @@ src/main/
 │       └── ValidadorEstoque.java    # Regras de negócio e validação desacopladas da interface
 └── resources/
     ├── css/estilo.css               # Folha de estilo global da aplicação
-    └── fxml/                        # Telas declarativas (principal, catalogo, formulario, reposicao)
+    └── fxml/                        # Telas declarativas (principal, catálogo, formulário e reposição)
+```
+
+## Melhorias de interface
+
+- Interface refinada com estilo consistente, cards, tabelas, formulários e espaçamentos.
+- Alternância de tema claro/escuro no menu lateral; preferência armazenada localmente via Java Preferences.
+- Confirmação de exclusão com nome do item, SKU, Cancelar e Excluir.
+- Janela com tamanho mínimo ajustado para acomodar telas menores.

@@ -14,7 +14,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 
-//Tela 3: Exibe itens com estoque abaixo do mínimo e permite ajuste rápido de quantidade (PATCH).
+// Tela 3: Exibe itens com estoque abaixo do mínimo e permite ajuste rápido de quantidade (PATCH).
 public class ReposicaoController {
 
     @FXML private Label tituloReposicao;

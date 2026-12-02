@@ -1,10 +1,11 @@
 package br.com.estoque.validation;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-//Regras de validação dos campos do formulário (obrigatórios, formato de SKU e intervalos numéricos).
+// Regras de validação dos campos do formulário (obrigatórios, formato de SKU e intervalos numéricos).
 public class ValidadorEstoque {
     private static final Pattern PADRAO_SKU = Pattern.compile("^[A-Z0-9-]{4,15}$");
 
@@ -39,7 +40,7 @@ public class ValidadorEstoque {
 
         if (sku == null || sku.trim().isEmpty()) {
             erros.put("sku", "O código SKU é obrigatório.");
-        } else if (!PADRAO_SKU.matcher(sku.trim().toUpperCase()).matches()) {
+        } else if (!PADRAO_SKU.matcher(sku.trim().toUpperCase(Locale.ROOT)).matches()) {
             erros.put("sku", "Use de 4 a 15 caracteres (letras, números ou hífen, ex: MAT-001).");
         }
 

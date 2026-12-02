@@ -9,6 +9,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -20,6 +21,9 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
 import java.util.Locale;
@@ -179,12 +183,8 @@ public class CatalogoController {
         );
 
         confirmacao.setTitle("Confirmar exclusão");
-        confirmacao.setHeaderText("Excluir item do estoque?");
-        confirmacao.setContentText(
-                "Item: " + selecionado.getNome()
-                        + "\nSKU: " + selecionado.getSku()
-                        + "\n\nEsta ação não pode ser desfeita."
-        );
+        confirmacao.setHeaderText(null);
+        confirmacao.setContentText(null);
 
         if (tabelaEstoque.getScene() != null
                 && tabelaEstoque.getScene().getWindow() != null) {
@@ -195,6 +195,37 @@ public class CatalogoController {
 
         DialogPane pane = confirmacao.getDialogPane();
         pane.getStyleClass().add("dialog-confirmacao-exclusao");
+        pane.setGraphic(null);
+        pane.setPrefWidth(420);
+
+        FontIcon icone = new FontIcon("fth-trash-2");
+        icone.setIconSize(22);
+        icone.getStyleClass().add("dialogo-icone-exclusao");
+
+        Label titulo = new Label("Excluir item do estoque?");
+        titulo.getStyleClass().add("dialogo-titulo");
+
+        Label detalhes = new Label(
+                "Item: " + selecionado.getNome()
+                        + "\nSKU: " + selecionado.getSku()
+        );
+        detalhes.setWrapText(true);
+        detalhes.getStyleClass().add("dialogo-detalhes");
+
+        Label aviso = new Label("Esta ação não pode ser desfeita.");
+        aviso.getStyleClass().add("dialogo-aviso");
+
+        VBox texto = new VBox(7, titulo, detalhes, aviso);
+        texto.setMaxWidth(320);
+        HBox conteudo = new HBox(14, icone, texto);
+        conteudo.setAlignment(Pos.CENTER_LEFT);
+        conteudo.getStyleClass().add("dialogo-conteudo-exclusao");
+        pane.setContent(conteudo);
+
+        Button botaoCancelar = (Button) pane.lookupButton(cancelar);
+        botaoCancelar.getStyleClass().add("botao-secundario");
+        Button botaoExcluir = (Button) pane.lookupButton(excluir);
+        botaoExcluir.getStyleClass().add("botao-perigo");
 
         if (tabelaEstoque.getScene() != null) {
             pane.getStylesheets().addAll(

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Estrutura base fixa (menu lateral de navegação + barra superior de status/rede + área central).-->
+<!-- Estrutura principal com notificações flutuantes sobre a área de conteúdo. -->
 
 <?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.layout.*?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
@@ -58,29 +59,54 @@
         </VBox>
     </left>
 
-    <top>
-        <HBox styleClass="barra-topo" alignment="CENTER_LEFT" spacing="14">
-            <ProgressIndicator fx:id="indicadorCarregamento"
-                               prefWidth="24" prefHeight="24"
-                               visible="false" managed="false"/>
-
-            <HBox fx:id="bannerStatus" alignment="CENTER_LEFT" spacing="12" HBox.hgrow="ALWAYS"
-                  visible="false" managed="false">
-                <Label fx:id="textoStatus" text="" HBox.hgrow="ALWAYS"/>
-                <Button fx:id="botaoTentarNovamente"
-                        text="Tentar Novamente"
-                        onAction="#executarTentativaNovamente"
-                        styleClass="botao-secundario">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-rotate-cw" iconSize="14" iconColor="#334155"/>
-                    </graphic>
-                </Button>
-            </HBox>
-        </HBox>
-    </top>
-
     <center>
-        <StackPane fx:id="areaConteudo"/>
+        <StackPane>
+            <StackPane fx:id="areaConteudo"/>
+
+            <HBox fx:id="bannerStatus"
+                  alignment="CENTER_LEFT"
+                  spacing="12"
+                  minWidth="260"
+                  maxWidth="360"
+                  maxHeight="-Infinity"
+                  styleClass="notificacao-status"
+                  visible="false"
+                  managed="false"
+                  StackPane.alignment="BOTTOM_RIGHT">
+                <StackPane.margin>
+                    <Insets top="0" right="24" bottom="24" left="24"/>
+                </StackPane.margin>
+
+                <ProgressIndicator fx:id="indicadorCarregamento"
+                                   prefWidth="22" prefHeight="22"
+                                   visible="false" managed="false"
+                                   styleClass="status-progress"/>
+                <FontIcon fx:id="iconeStatus"
+                          iconLiteral="fth-check-circle"
+                          iconSize="20"
+                          styleClass="status-icon"
+                          visible="false"
+                          managed="false"/>
+
+                <VBox spacing="10" maxWidth="280" HBox.hgrow="ALWAYS">
+                    <Label fx:id="textoStatus"
+                           text=""
+                           wrapText="true"
+                           maxWidth="280"/>
+
+                    <Button fx:id="botaoTentarNovamente"
+                            text="Tentar novamente"
+                            onAction="#executarTentativaNovamente"
+                            styleClass="botao-secundario"
+                            visible="false"
+                            managed="false">
+                        <graphic>
+                            <FontIcon iconLiteral="fth-rotate-cw" iconSize="14" iconColor="#334155"/>
+                        </graphic>
+                    </Button>
+                </VBox>
+            </HBox>
+        </StackPane>
     </center>
 
 </BorderPane>

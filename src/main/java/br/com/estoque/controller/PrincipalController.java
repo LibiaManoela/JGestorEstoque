@@ -2,6 +2,10 @@ package br.com.estoque.controller;
 
 import br.com.estoque.model.ItemEstoque;
 import br.com.estoque.service.EstoqueApiService;
+import javafx.animation.FadeTransition;
+import javafx.animation.ParallelTransition;
+import javafx.animation.PauseTransition;
+import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -15,10 +19,12 @@ import javafx.scene.control.ToggleButton;
 import java.util.prefs.Preferences;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.io.IOException;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
+import javafx.util.Duration;
 
 // Controla a navegação entre as 3 telas, o estado da lista em memória e os avisos de carregamento/erro.
 public class PrincipalController {
@@ -33,9 +39,14 @@ public class PrincipalController {
 
     @FXML private ProgressIndicator indicadorCarregamento;
     @FXML private HBox bannerStatus;
+    @FXML private FontIcon iconeStatus;
     @FXML private Label textoStatus;
     @FXML private Button botaoTentarNovamente;
     @FXML private StackPane areaConteudo;
+
+    private PauseTransition temporizadorSucesso;
+    private ParallelTransition transicaoNotificacao;
+    private boolean transicaoSaida;
 
     private final EstoqueApiService apiService = new EstoqueApiService();
     private final ObservableList<ItemEstoque> listaItens = FXCollections.observableArrayList();
@@ -147,43 +158,124 @@ public class PrincipalController {
     }
 
     public void exibirCarregamento(boolean ativo, String mensagem) {
-        indicadorCarregamento.setVisible(ativo);
-        indicadorCarregamento.setManaged(ativo);
         if (ativo && mensagem != null) {
-            bannerStatus.getStyleClass().removeAll("banner-sucesso", "banner-erro");
-            textoStatus.setText(mensagem);
-            botaoTentarNovamente.setVisible(false);
-            botaoTentarNovamente.setManaged(false);
-            bannerStatus.setVisible(true);
-            bannerStatus.setManaged(true);
+            definirEstadoNotificacao("banner-carregando", mensagem);
+            indicadorCarregamento.setVisible(true);
+            indicadorCarregamento.setManaged(true);
+            iconeStatus.setVisible(false);
+            iconeStatus.setManaged(false);
+            ocultarBotaoTentarNovamente();
+            mostrarNotificacao();
         } else if (!ativo) {
-            bannerStatus.setVisible(false);
-            bannerStatus.setManaged(false);
+            esconderNotificacao(false);
         }
     }
 
     public void exibirSucesso(String mensagem) {
-        bannerStatus.getStyleClass().removeAll("banner-sucesso", "banner-erro");
-        bannerStatus.getStyleClass().add("banner-sucesso");
-        textoStatus.setText(mensagem);
-        botaoTentarNovamente.setVisible(false);
-        botaoTentarNovamente.setManaged(false);
-        bannerStatus.setVisible(true);
-        bannerStatus.setManaged(true);
+        definirEstadoNotificacao("banner-sucesso", mensagem);
+        indicadorCarregamento.setVisible(false);
+        indicadorCarregamento.setManaged(false);
+        definirIconeStatus("fth-check-circle");
+        ocultarBotaoTentarNovamente();
+        mostrarNotificacao();
+
+        temporizadorSucesso = new PauseTransition(Duration.seconds(3));
+        temporizadorSucesso.setOnFinished(event -> esconderNotificacao(true));
+        temporizadorSucesso.play();
     }
 
     public void exibirErro(String mensagem, Runnable acaoTentarNovamente) {
         this.ultimaAcaoFalha = acaoTentarNovamente;
-        bannerStatus.getStyleClass().removeAll("banner-sucesso", "banner-erro");
-        bannerStatus.getStyleClass().add("banner-erro");
-        textoStatus.setText(mensagem);
+        definirEstadoNotificacao("banner-erro", mensagem);
+        indicadorCarregamento.setVisible(false);
+        indicadorCarregamento.setManaged(false);
+        definirIconeStatus("fth-wifi-off");
 
         boolean temAcao = acaoTentarNovamente != null;
         botaoTentarNovamente.setVisible(temAcao);
         botaoTentarNovamente.setManaged(temAcao);
+        mostrarNotificacao();
+    }
 
+    private void definirEstadoNotificacao(String estado, String mensagem) {
+        bannerStatus.getStyleClass().removeAll("banner-carregando", "banner-sucesso", "banner-erro");
+        bannerStatus.getStyleClass().add(estado);
+        textoStatus.setText(mensagem);
+        textoStatus.setAccessibleText(mensagem);
+        bannerStatus.setAccessibleText(mensagem);
+    }
+
+    private void definirIconeStatus(String literal) {
+        iconeStatus.setIconLiteral(literal);
+        iconeStatus.setVisible(true);
+        iconeStatus.setManaged(true);
+    }
+
+    private void ocultarBotaoTentarNovamente() {
+        botaoTentarNovamente.setVisible(false);
+        botaoTentarNovamente.setManaged(false);
+    }
+
+    private void mostrarNotificacao() {
+        boolean animarEntrada = !bannerStatus.isVisible() || transicaoSaida;
+        pararAnimacoesNotificacao();
         bannerStatus.setVisible(true);
         bannerStatus.setManaged(true);
+
+        if (animarEntrada) {
+            bannerStatus.setOpacity(0);
+            bannerStatus.setTranslateY(14);
+
+            FadeTransition fade = new FadeTransition(Duration.millis(220), bannerStatus);
+            fade.setToValue(1);
+            TranslateTransition slide = new TranslateTransition(Duration.millis(220), bannerStatus);
+            slide.setToY(0);
+            transicaoNotificacao = new ParallelTransition(fade, slide);
+            transicaoNotificacao.play();
+        } else {
+            bannerStatus.setOpacity(1);
+            bannerStatus.setTranslateY(0);
+        }
+        transicaoSaida = false;
+    }
+
+    private void esconderNotificacao(boolean animar) {
+        pararAnimacoesNotificacao();
+        if (!bannerStatus.isVisible()) return;
+
+        if (animar) {
+            transicaoSaida = true;
+            FadeTransition fade = new FadeTransition(Duration.millis(180), bannerStatus);
+            fade.setToValue(0);
+            TranslateTransition slide = new TranslateTransition(Duration.millis(180), bannerStatus);
+            slide.setToY(12);
+            transicaoNotificacao = new ParallelTransition(fade, slide);
+            transicaoNotificacao.setOnFinished(event -> {
+                bannerStatus.setVisible(false);
+                bannerStatus.setManaged(false);
+                bannerStatus.setOpacity(1);
+                bannerStatus.setTranslateY(0);
+                transicaoSaida = false;
+            });
+            transicaoNotificacao.play();
+        } else {
+            bannerStatus.setVisible(false);
+            bannerStatus.setManaged(false);
+            bannerStatus.setOpacity(1);
+            bannerStatus.setTranslateY(0);
+            transicaoSaida = false;
+        }
+    }
+
+    private void pararAnimacoesNotificacao() {
+        if (temporizadorSucesso != null) {
+            temporizadorSucesso.stop();
+            temporizadorSucesso = null;
+        }
+        if (transicaoNotificacao != null) {
+            transicaoNotificacao.stop();
+            transicaoNotificacao = null;
+        }
     }
 
     public void registrarErroConsole(String operacao, Throwable erro) {

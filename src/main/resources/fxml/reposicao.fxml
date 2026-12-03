@@ -11,11 +11,19 @@
       fx:controller="br.com.estoque.controller.ReposicaoController"
       styleClass="painel-tela" spacing="18">
 
-    <VBox spacing="4">
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
         <Label fx:id="tituloReposicao" text="Reposição crítica" styleClass="titulo-pagina"/>
         <Label fx:id="subtituloReposicao" text="Itens cuja quantidade está no limite mínimo ou abaixo dele."
                styleClass="subtitulo-pagina"/>
-    </VBox>
+        </VBox>
+        <Button fx:id="botaoAtualizar" text="Atualizar" onAction="#atualizar"
+                styleClass="botao-secundario">
+            <graphic>
+                <FontIcon iconLiteral="fth-refresh-cw" iconSize="15"/>
+            </graphic>
+        </Button>
+    </HBox>
 
     <HBox styleClass="cartao" spacing="14" alignment="CENTER_LEFT">
         <Label fx:id="labelQtdRepor" text="Quantidade para adicionar:" styleClass="rotulo-campo"/>

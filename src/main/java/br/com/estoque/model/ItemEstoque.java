@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class ItemEstoque {
 
     @JsonProperty("id")
-    private Integer id;
+    private Long id;
 
     @JsonProperty("nome")
     private String nome;
@@ -32,7 +32,7 @@ public class ItemEstoque {
     private Double precoUnitario;
 
     @JsonProperty("usuario_id")
-    private Integer usuarioId;
+    private Long usuarioId;
 
     @JsonProperty("usuarios")
     private Usuario usuario;
@@ -40,14 +40,14 @@ public class ItemEstoque {
     public ItemEstoque() {
     }
 
-    public ItemEstoque(Integer id, String nome, String sku, String categoria,
+    public ItemEstoque(Long id, String nome, String sku, String categoria,
                        Integer quantidade, Integer estoqueMinimo, Double precoUnitario) {
         this(id, nome, sku, categoria, quantidade, estoqueMinimo, precoUnitario, null, null);
     }
 
-    public ItemEstoque(Integer id, String nome, String sku, String categoria,
+    public ItemEstoque(Long id, String nome, String sku, String categoria,
                        Integer quantidade, Integer estoqueMinimo, Double precoUnitario,
-                       Integer usuarioId, Usuario usuario) {
+                       Long usuarioId, Usuario usuario) {
         this.id = id;
         this.nome = nome;
         this.sku = sku;
@@ -72,8 +72,8 @@ public class ItemEstoque {
         return "Não atribuído";
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }
@@ -93,8 +93,8 @@ public class ItemEstoque {
     public Double getPrecoUnitario() { return precoUnitario; }
     public void setPrecoUnitario(Double precoUnitario) { this.precoUnitario = precoUnitario; }
 
-    public Integer getUsuarioId() { return usuarioId; }
-    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+    public Long getUsuarioId() { return usuarioId; }
+    public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
 
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }

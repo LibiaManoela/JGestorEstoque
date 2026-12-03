@@ -22,6 +22,7 @@ public class ReposicaoController {
     @FXML private Label subtituloReposicao;
     @FXML private Label labelQtdRepor;
     @FXML private Spinner<Integer> spinnerQuantidadeRepor;
+    @FXML private Button botaoAtualizar;
     @FXML private Button botaoRepor;
 
     @FXML private TableView<ItemEstoque> tabelaCriticos;
@@ -57,10 +58,16 @@ public class ReposicaoController {
         this.apiService = apiService;
         this.itensCriticos = new FilteredList<>(listaItens, ItemEstoque::isEstoqueCritico);
         tabelaCriticos.setItems(itensCriticos);
+        botaoAtualizar.disableProperty().bind(principalController.requisicaoEmAndamentoProperty());
         botaoRepor.disableProperty().bind(
                 tabelaCriticos.getSelectionModel().selectedItemProperty().isNull()
                         .or(principalController.requisicaoEmAndamentoProperty())
         );
+    }
+
+    @FXML
+    private void atualizar() {
+        principalController.carregarDadosIniciais();
     }
 
     @FXML
@@ -90,7 +97,7 @@ public class ReposicaoController {
         principalController.iniciarRequisicao();
         principalController.exibirCarregamento(true,
                 "Registrando reposição...");
-        apiService.atualizarItem(item)
+        apiService.atualizarItem(item, "REPOSICAO")
                 .thenAccept(itemAtualizado -> Platform.runLater(() -> {
                     principalController.finalizarRequisicao();
                     tabelaCriticos.refresh();
@@ -106,8 +113,8 @@ public class ReposicaoController {
                         item.setQuantidade(quantidadeAnterior);
                         tabelaCriticos.refresh();
                         principalController.exibirCarregamento(false, null);
-                        principalController.exibirErro(
-                                "Falha ao registrar reposição. Consulte o console para detalhes.",
+                        principalController.exibirErroOperacao(
+                                "Não foi possível registrar a reposição.", ex,
                                 () -> executarReposicao(item, quantidadeAdicionar));
                     });
                     return null;

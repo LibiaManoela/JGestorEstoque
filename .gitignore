@@ -35,5 +35,9 @@ build/
 ### VS Code ###
 .vscode/
 
+# Local credentials and runtime configuration
+config.properties
+.env
+
 ### Mac OS ###
 .DS_Store

@@ -1,6 +1,7 @@
 package br.com.estoque.service;
 
 import br.com.estoque.model.ItemEstoque;
+import br.com.estoque.model.MovimentacaoEstoque;
 import br.com.estoque.model.Usuario;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,13 +13,15 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 public class EstoqueApiService {
 
     private static final String URL_PROJETO_PADRAO = "https://etrjqtjcsiednbpuawxo.supabase.co";
-    private static final String SELECT_ITENS_COM_RESPONSAVEL = "select=*,usuarios(id,nome,cargo)";
+    private static final String SELECT_ITENS_COM_RESPONSAVEL = "select=*,usuarios(*)";
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -26,6 +29,7 @@ public class EstoqueApiService {
     private final String tabela;
     private final String tabelaUsuarios;
     private final String chaveApi;
+    private volatile Long usuarioLogadoId;
     private boolean simularFalha;
 
     public EstoqueApiService() {
@@ -33,14 +37,14 @@ public class EstoqueApiService {
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
         this.objectMapper = new ObjectMapper();
-        String urlConfigurada = System.getenv("SUPABASE_URL");
+        String urlConfigurada = ConfiguracaoAplicacao.obter("SUPABASE_URL");
         this.urlRest = normalizarUrlRest(
                 urlConfigurada == null || urlConfigurada.isBlank() ? URL_PROJETO_PADRAO : urlConfigurada);
-        String tabelaConfigurada = System.getenv("SUPABASE_TABLE");
+        String tabelaConfigurada = ConfiguracaoAplicacao.obter("SUPABASE_TABLE");
         this.tabela = tabelaConfigurada == null || tabelaConfigurada.isBlank()
                 ? "itens_estoque"
                 : tabelaConfigurada.trim();
-        String tabelaUsuariosConfigurada = System.getenv("SUPABASE_USERS_TABLE");
+        String tabelaUsuariosConfigurada = ConfiguracaoAplicacao.obter("SUPABASE_USERS_TABLE");
         this.tabelaUsuarios = tabelaUsuariosConfigurada == null || tabelaUsuariosConfigurada.isBlank()
                 ? "usuarios"
                 : tabelaUsuariosConfigurada.trim();
@@ -61,6 +65,32 @@ public class EstoqueApiService {
         this.simularFalha = simularFalha;
     }
 
+    public void definirUsuarioLogado(Usuario usuario) {
+        usuarioLogadoId = usuario == null ? null : usuario.getId();
+    }
+
+    public CompletableFuture<Optional<Usuario>> autenticarDemo(String login, String senha) {
+        try {
+            String jsonBody = objectMapper.writeValueAsString(
+                    java.util.Map.of("p_login", login, "p_senha", senha));
+            return enviar("rpc/login_demo", "POST", "", jsonBody, null)
+                    .thenApply(resposta -> {
+                        validarStatusHttp(resposta);
+                        try {
+                            var usuarioJson = objectMapper.readTree(resposta.body());
+                            if (usuarioJson == null || usuarioJson.isNull()) {
+                                return Optional.empty();
+                            }
+                            return Optional.of(objectMapper.treeToValue(usuarioJson, Usuario.class));
+                        } catch (Exception e) {
+                            throw new RuntimeException("Erro ao interpretar a resposta do login.", e);
+                        }
+                    });
+        } catch (Exception e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
     public CompletableFuture<List<ItemEstoque>> listarItens() {
         return enviar(tabela, "GET", "?" + SELECT_ITENS_COM_RESPONSAVEL + "&order=id.desc", null, null)
                 .thenApply(resposta -> {
@@ -78,7 +108,8 @@ public class EstoqueApiService {
         try {
             ItemEstoque payload = criarPayloadItem(item);
             String jsonBody = objectMapper.writeValueAsString(payload);
-            return enviar(tabela, "POST", "?" + SELECT_ITENS_COM_RESPONSAVEL, jsonBody, "return=representation")
+            return enviar(tabela, "POST", "?" + SELECT_ITENS_COM_RESPONSAVEL, jsonBody,
+                    "return=representation", "CATALOGO")
                     .thenApply(resposta -> {
                         validarStatusHttp(resposta);
                         return lerItemRetornado(resposta, "criação");
@@ -89,6 +120,10 @@ public class EstoqueApiService {
     }
 
     public CompletableFuture<ItemEstoque> atualizarItem(ItemEstoque item) {
+        return atualizarItem(item, "CATALOGO");
+    }
+
+    public CompletableFuture<ItemEstoque> atualizarItem(ItemEstoque item, String origemMovimentacao) {
         if (item.getId() == null) {
             return CompletableFuture.failedFuture(
                     new IllegalArgumentException("Não é possível atualizar um item sem id."));
@@ -98,7 +133,7 @@ public class EstoqueApiService {
             ItemEstoque payload = criarPayloadItem(item);
             String jsonBody = objectMapper.writeValueAsString(payload);
             return enviar(tabela, "PATCH", "?id=eq." + item.getId() + "&" + SELECT_ITENS_COM_RESPONSAVEL,
-                    jsonBody, "return=representation")
+                    jsonBody, "return=representation", origemMovimentacao)
                     .thenApply(resposta -> {
                         validarStatusHttp(resposta);
                         return lerItemRetornado(resposta, "atualização");
@@ -108,7 +143,7 @@ public class EstoqueApiService {
         }
     }
 
-    public CompletableFuture<Void> excluirItem(Integer id) {
+    public CompletableFuture<Void> excluirItem(Long id) {
         if (id == null) {
             return CompletableFuture.failedFuture(
                     new IllegalArgumentException("Não é possível excluir um item sem id."));
@@ -130,7 +165,7 @@ public class EstoqueApiService {
     }
 
     public CompletableFuture<List<Usuario>> listarUsuarios() {
-        return enviar(tabelaUsuarios, "GET", "?select=id,nome,cargo&order=nome.asc", null, null)
+        return enviar(tabelaUsuarios, "GET", "?select=*&order=nome.asc", null, null)
                 .thenApply(resposta -> {
                     validarStatusHttp(resposta);
                     try {
@@ -144,7 +179,7 @@ public class EstoqueApiService {
 
     public CompletableFuture<Usuario> criarUsuario(Usuario usuario) {
         try {
-            Usuario payload = new Usuario(null, usuario.getNome(), usuario.getCargo());
+            Usuario payload = criarPayloadUsuario(usuario);
             String jsonBody = objectMapper.writeValueAsString(payload);
             return enviar(tabelaUsuarios, "POST", "", jsonBody, "return=representation")
                     .thenApply(resposta -> {
@@ -156,25 +191,53 @@ public class EstoqueApiService {
         }
     }
 
-    public CompletableFuture<Void> excluirUsuario(Integer id) {
-        if (id == null) {
+    public CompletableFuture<Usuario> atualizarUsuario(Usuario usuario) {
+        if (usuario.getId() == null) {
             return CompletableFuture.failedFuture(
-                    new IllegalArgumentException("Não é possível excluir um usuário sem id."));
+                    new IllegalArgumentException("Não é possível atualizar um usuário sem id."));
         }
 
-        return enviar(tabelaUsuarios, "DELETE", "?id=eq." + id, null, "return=representation")
-                .thenAccept(resposta -> {
+        try {
+            Usuario payload = criarPayloadUsuario(usuario);
+            String jsonBody = objectMapper.writeValueAsString(payload);
+            return enviar(tabelaUsuarios, "PATCH", "?id=eq." + usuario.getId(), jsonBody, "return=representation")
+                    .thenApply(resposta -> {
+                        validarStatusHttp(resposta);
+                        return lerRegistroRetornado(
+                                resposta, new TypeReference<List<Usuario>>() {}, "atualização do usuário");
+                    });
+        } catch (Exception e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
+    public CompletableFuture<List<MovimentacaoEstoque>> listarMovimentacoes() {
+        return listarPaginaMovimentacoes(0, new ArrayList<>());
+    }
+
+    private CompletableFuture<List<MovimentacaoEstoque>> listarPaginaMovimentacoes(
+            int deslocamento, List<MovimentacaoEstoque> acumuladas) {
+        String consulta = "?select=*,item:" + tabela + "!movimentacoes_estoque_item_id_fkey(id,nome,sku),"
+                + "usuario:" + tabelaUsuarios + "!movimentacoes_estoque_usuario_id_fkey(id,nome,matricula),"
+                + "operador:" + tabelaUsuarios
+                + "!movimentacoes_estoque_operador_id_fkey(id,nome,matricula)"
+                + "&order=criado_em.desc&limit=1000&offset=" + deslocamento;
+        return enviar("movimentacoes_estoque", "GET", consulta, null, null)
+                .thenApply(resposta -> {
                     validarStatusHttp(resposta);
                     try {
-                        List<Usuario> excluidos = objectMapper.readValue(
-                                resposta.body(), new TypeReference<List<Usuario>>() {});
-                        if (excluidos.isEmpty()) {
-                            throw new RuntimeException("O Supabase não encontrou o usuário para excluir.");
-                        }
+                        List<MovimentacaoEstoque> pagina = objectMapper.readValue(
+                                resposta.body(), new TypeReference<List<MovimentacaoEstoque>>() {});
+                        acumuladas.addAll(pagina);
+                        return pagina;
                     } catch (Exception e) {
-                        throw new RuntimeException("Erro ao confirmar exclusão do usuário no Supabase.", e);
+                        throw new RuntimeException(
+                                "Erro ao interpretar o histórico de movimentações recebido do Supabase.", e);
                     }
-                });
+                })
+                .thenCompose(pagina -> pagina.size() < 1000
+                        ? CompletableFuture.completedFuture(acumuladas)
+                        : listarPaginaMovimentacoes(deslocamento + pagina.size(), acumuladas));
     }
 
     private static ItemEstoque criarPayloadItem(ItemEstoque item) {
@@ -185,15 +248,38 @@ public class EstoqueApiService {
         );
     }
 
+    private static Usuario criarPayloadUsuario(Usuario usuario) {
+        Usuario payload = new Usuario(null, usuario.getNome(), usuario.getCargo());
+        payload.setMatricula(usuario.getMatricula());
+        payload.setEquipe(usuario.getEquipe());
+        payload.setTurno(usuario.getTurno());
+        payload.setNivelPermissao(usuario.getNivelPermissao());
+        payload.setPodeExcluirItens(usuario.getPodeExcluirItens());
+        payload.setPodeAprovarReposicao(usuario.getPodeAprovarReposicao());
+        payload.setAtivo(usuario.getAtivo());
+        payload.setAvatarCor(usuario.getAvatarCor());
+        payload.setIdiomaPreferido(usuario.getIdiomaPreferido());
+        payload.setTemaPreferido(usuario.getTemaPreferido());
+        payload.setObservacoes(usuario.getObservacoes());
+        return payload;
+    }
+
     private CompletableFuture<HttpResponse<String>> enviar(
             String nomeTabela, String metodo, String consulta, String jsonBody, String preferencia
+    ) {
+        return enviar(nomeTabela, metodo, consulta, jsonBody, preferencia, null);
+    }
+
+    private CompletableFuture<HttpResponse<String>> enviar(
+            String nomeTabela, String metodo, String consulta, String jsonBody, String preferencia,
+            String origemMovimentacao
     ) {
         if (simularFalha) {
             return CompletableFuture.failedFuture(new IOException("Falha de rede simulada."));
         }
         if (chaveApi == null || chaveApi.isBlank()) {
             return CompletableFuture.failedFuture(new IllegalStateException(
-                    "Configure SUPABASE_PUBLISHABLE_KEY ou SUPABASE_ANON_KEY nas variáveis de ambiente."
+                    "Configure SUPABASE_PUBLISHABLE_KEY ou SUPABASE_ANON_KEY no ambiente ou no config.properties."
             ));
         }
 
@@ -204,6 +290,14 @@ public class EstoqueApiService {
                     .header("apikey", chaveApi)
                     .header("Accept", "application/json");
 
+            Long operadorId = usuarioLogadoId;
+            if (operadorId != null && !"GET".equals(metodo)
+                    && !nomeTabela.startsWith("rpc/")) {
+                request.header("x-usuario-logado-id", operadorId.toString());
+            }
+            if (origemMovimentacao != null && !origemMovimentacao.isBlank()) {
+                request.header("x-origem-movimento", origemMovimentacao);
+            }
             if (jsonBody != null) {
                 request.header("Content-Type", "application/json");
             }
@@ -248,17 +342,16 @@ public class EstoqueApiService {
             System.err.println("[Supabase] " + resposta.request().method() + " "
                     + resposta.request().uri() + " retornou HTTP " + resposta.statusCode());
             System.err.println("[Supabase] Corpo da resposta: " + resposta.body());
-            throw new RuntimeException(
-                    "Erro HTTP " + resposta.statusCode() + " do Supabase: " + resposta.body());
+            throw new ApiException(resposta.statusCode());
         }
     }
 
     private static String obterChaveApi() {
-        String chave = System.getenv("SUPABASE_PUBLISHABLE_KEY");
+        String chave = ConfiguracaoAplicacao.obter("SUPABASE_PUBLISHABLE_KEY");
         if (chave == null || chave.isBlank()) {
-            chave = System.getenv("SUPABASE_ANON_KEY");
+            chave = ConfiguracaoAplicacao.obter("SUPABASE_ANON_KEY");
         }
-        return chave == null ? null : chave.trim();
+        return chave;
     }
 
     private static void validarChaveApi(String chave) {

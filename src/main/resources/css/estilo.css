@@ -24,6 +24,57 @@
     -fx-padding: 0 0 20 0;
 }
 
+.tela-login {
+    -fx-background-color: linear-gradient(to bottom right, #E9F3EE, #F5F7FA 55%, #E6F0EB);
+    -fx-padding: 28;
+}
+
+.cartao-login {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 18;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 18;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.13), 28, 0.16, 0, 9);
+}
+
+.login-icone {
+    -fx-background-color: #1B4332;
+    -fx-background-radius: 28;
+    -fx-min-width: 56;
+    -fx-min-height: 56;
+    -fx-pref-width: 56;
+    -fx-pref-height: 56;
+}
+
+.titulo-login {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172033;
+}
+
+.subtitulo-login {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748B;
+    -fx-text-alignment: center;
+}
+
+.botao-login {
+    -fx-background-color: #1B4332;
+    -fx-background-radius: 9;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.botao-login:hover {
+    -fx-background-color: #285D47;
+}
+
+.botao-login:disabled {
+    -fx-opacity: 0.65;
+}
+
 .botao-menu {
     -fx-background-color: transparent;
     -fx-text-fill: #EAF7EF;
@@ -38,6 +89,17 @@
 
 .botao-menu:hover {
     -fx-background-color: #2C5A4B;
+}
+
+.sessao-usuario {
+    -fx-background-color: #102B23;
+    -fx-background-radius: 9;
+    -fx-padding: 10 12;
+}
+
+.sessao-usuario-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #D1FAE5;
 }
 
 .botao-menu:focused, .botao-simulacao:focused {
@@ -522,7 +584,7 @@
 }
 
 .notificacao-status {
-    -fx-max-height: -Infinity;
+    /*-fx-max-height: -Infinity;*/
     -fx-padding: 14 16 14 16;
 }
 

@@ -1,15 +1,14 @@
 package br.com.estoque.controller;
 
 import br.com.estoque.model.ItemEstoque;
-import br.com.estoque.model.Usuario;
 import br.com.estoque.service.EstoqueApiService;
 import br.com.estoque.validation.ValidadorEstoque;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Button;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -35,7 +34,6 @@ public class FormularioController {
     @FXML private Label tituloTela;
     @FXML private Label subtituloFormulario;
     @FXML private Label labelNome;
-    @FXML private Label labelResponsavel;
     @FXML private Label labelSku;
     @FXML private Label labelCategoria;
     @FXML private Label labelQuantidade;
@@ -45,7 +43,6 @@ public class FormularioController {
     @FXML private Button btnSalvar;
 
     @FXML private TextField campoNome;
-    @FXML private ComboBox<Usuario> campoResponsavel;
     @FXML private TextField campoSku;
     @FXML private ComboBox<String> campoCategoria;
     @FXML private TextField campoQuantidade;
@@ -53,8 +50,6 @@ public class FormularioController {
     @FXML private TextField campoPreco;
 
     @FXML private Label erroNome;
-    @FXML private Label dicaResponsavel;
-    @FXML private Label erroResponsavel;
     @FXML private Label erroSku;
     @FXML private Label erroCategoria;
     @FXML private Label erroQuantidade;
@@ -76,11 +71,6 @@ public class FormularioController {
                         "nome", campoNome, erroNome,
                         () -> ValidadorEstoque.validarNome(campoNome.getText()),
                         () -> textoPreenchido(campoNome)
-                ),
-                new CampoValidavel(
-                        "responsavel", campoResponsavel, erroResponsavel,
-                        () -> ValidadorEstoque.validarResponsavel(campoResponsavel.getValue()),
-                        () -> campoResponsavel.getValue() != null
                 ),
                 new CampoValidavel(
                         "sku", campoSku, erroSku,
@@ -114,7 +104,6 @@ public class FormularioController {
     public void inicializarContexto(PrincipalController principalController,
                                     EstoqueApiService apiService,
                                     ObservableList<ItemEstoque> listaItens,
-                                    ObservableList<Usuario> listaUsuarios,
                                     ItemEstoque itemEmEdicao) {
         this.principalController = principalController;
         this.apiService = apiService;
@@ -122,16 +111,11 @@ public class FormularioController {
         this.itemEmEdicao = itemEmEdicao;
         this.tentouSalvar = false;
         btnSalvar.disableProperty().bind(principalController.requisicaoEmAndamentoProperty());
-        campoResponsavel.setItems(listaUsuarios);
-        boolean semUsuarios = listaUsuarios.isEmpty();
-        campoResponsavel.setPromptText(semUsuarios ? "Nenhum usuário encontrado" : "Selecione o responsável");
-        atualizarDicaResponsavel(semUsuarios);
         limparErrosVisuais();
         atualizarTitulo();
 
         if (itemEmEdicao != null) {
             campoNome.setText(itemEmEdicao.getNome());
-            selecionarResponsavelInicial(listaUsuarios, itemEmEdicao);
             campoSku.setText(itemEmEdicao.getSku());
             if (itemEmEdicao.getCategoria() != null
                     && !campoCategoria.getItems().contains(itemEmEdicao.getCategoria())) {
@@ -142,21 +126,6 @@ public class FormularioController {
             campoEstoqueMinimo.setText(String.valueOf(itemEmEdicao.getEstoqueMinimo()));
             campoPreco.setText(String.format("%.2f", itemEmEdicao.getPrecoUnitario()));
         }
-    }
-
-    private void selecionarResponsavelInicial(ObservableList<Usuario> listaUsuarios, ItemEstoque item) {
-        if (item.getUsuarioId() == null) {
-            campoResponsavel.setValue(null);
-            return;
-        }
-        Usuario encontrado = listaUsuarios.stream()
-                .filter(u -> item.getUsuarioId().equals(u.getId()))
-                .findFirst()
-                .orElse(item.getUsuario());
-        if (encontrado != null && !listaUsuarios.contains(encontrado)) {
-            campoResponsavel.getItems().add(encontrado);
-        }
-        campoResponsavel.setValue(encontrado);
     }
 
     private void configurarTratamentoInterativoDosCampos() {
@@ -234,7 +203,6 @@ public class FormularioController {
         normalizarCampoSku();
 
         String nome = campoNome.getText();
-        Usuario responsavel = campoResponsavel.getValue();
         String sku = campoSku.getText() != null
                 ? campoSku.getText().trim().toUpperCase(Locale.ROOT)
                 : "";
@@ -246,10 +214,6 @@ public class FormularioController {
         Map<String, String> erros = ValidadorEstoque.validarFormulario(
                 nome, sku, categoria, qtdTexto, minTexto, precoTexto
         );
-        String erroResp = ValidadorEstoque.validarResponsavel(responsavel);
-        if (erroResp != null) {
-            erros.put("responsavel", erroResp);
-        }
 
         if (!erros.isEmpty()) {
             exibirErrosNosCampos(erros);
@@ -264,13 +228,13 @@ public class FormularioController {
         if (itemEmEdicao == null) {
             ItemEstoque novoItem = new ItemEstoque(
                     null, nome.trim(), sku, categoria, quantidade, minimo, preco,
-                    responsavel.getId(), responsavel
+                    null, null
             );
             enviarCriacao(novoItem);
         } else {
             ItemEstoque alteracoes = new ItemEstoque(
                     itemEmEdicao.getId(), nome.trim(), sku, categoria, quantidade, minimo, preco,
-                    responsavel.getId(), responsavel
+                    itemEmEdicao.getUsuarioId(), itemEmEdicao.getUsuario()
             );
             enviarAtualizacao(alteracoes);
         }
@@ -297,9 +261,8 @@ public class FormularioController {
                     Platform.runLater(() -> {
                         principalController.finalizarRequisicao();
                         principalController.exibirCarregamento(false, null);
-                        principalController.exibirErro(
-                                "Falha ao cadastrar item. Consulte o console para detalhes.",
-                                () -> enviarCriacao(novoItem));
+                        principalController.exibirErroOperacao(
+                                "Não foi possível cadastrar o item.", ex, () -> enviarCriacao(novoItem));
                     });
                     return null;
                 });
@@ -333,9 +296,8 @@ public class FormularioController {
                     Platform.runLater(() -> {
                         principalController.finalizarRequisicao();
                         principalController.exibirCarregamento(false, null);
-                        principalController.exibirErro(
-                                "Falha ao atualizar item. Consulte o console para detalhes.",
-                                () -> enviarAtualizacao(item));
+                        principalController.exibirErroOperacao(
+                                "Não foi possível atualizar o item.", ex, () -> enviarAtualizacao(item));
                     });
                     return null;
                 });
@@ -352,21 +314,11 @@ public class FormularioController {
         }
     }
 
-    private void atualizarDicaResponsavel(boolean exibir) {
-        if (dicaResponsavel != null) {
-            dicaResponsavel.setVisible(exibir);
-            dicaResponsavel.setManaged(exibir);
-        }
-    }
-
     private void ocultarErro(Control campo, Label rotuloErro) {
         campo.getStyleClass().remove("campo-invalido");
         rotuloErro.setText("");
         rotuloErro.setVisible(false);
         rotuloErro.setManaged(false);
-        if (campo == campoResponsavel) {
-            atualizarDicaResponsavel(campoResponsavel.getItems() == null || campoResponsavel.getItems().isEmpty());
-        }
     }
 
     private void exibirErrosNosCampos(Map<String, String> erros) {
@@ -406,9 +358,6 @@ public class FormularioController {
     }
 
     private void marcarErro(Control campo, Label rotuloErro, String mensagem) {
-        if (campo == campoResponsavel) {
-            atualizarDicaResponsavel(false);
-        }
         if (!campo.getStyleClass().contains("campo-invalido")) {
             campo.getStyleClass().add("campo-invalido");
         }

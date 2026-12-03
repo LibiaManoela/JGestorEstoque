@@ -1,248 +1,156 @@
 package br.com.estoque.controller;
 
-import br.com.estoque.model.ItemEstoque;
 import br.com.estoque.model.Usuario;
-import br.com.estoque.service.EstoqueApiService;
-import br.com.estoque.validation.ValidadorEstoque;
-import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.DialogPane;
-import javafx.scene.control.Label;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
-import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.util.Comparator;
-import java.util.Optional;
+import java.util.Locale;
 
-// Tela 4: Gerencia o cadastro e exclusão de usuários responsáveis pelos itens de estoque.
 public class UsuariosController {
 
-    @FXML private TextField campoNomeUsuario;
-    @FXML private TextField campoCargoUsuario;
-    @FXML private Label erroNomeUsuario;
-    @FXML private Button botaoAdicionarUsuario;
-    @FXML private Button botaoExcluirUsuario;
-
+    @FXML private TextField campoBusca;
+    @FXML private ComboBox<String> filtroEquipe;
+    @FXML private ComboBox<String> filtroPermissao;
+    @FXML private ComboBox<String> filtroStatus;
+    @FXML private Button botaoAtualizar;
+    @FXML private Button botaoVisualizar;
     @FXML private TableView<Usuario> tabelaUsuarios;
-    @FXML private TableColumn<Usuario, Integer> colId;
+    @FXML private TableColumn<Usuario, Long> colId;
     @FXML private TableColumn<Usuario, String> colNome;
-    @FXML private TableColumn<Usuario, String> colCargo;
+    @FXML private TableColumn<Usuario, String> colMatricula;
+    @FXML private TableColumn<Usuario, String> colEquipe;
+    @FXML private TableColumn<Usuario, String> colTurno;
+    @FXML private TableColumn<Usuario, String> colPermissao;
+    @FXML private TableColumn<Usuario, String> colStatus;
+    @FXML private TableColumn<Usuario, Integer> colRegistros;
+    @FXML private TableColumn<Usuario, Integer> colMovimentacoes;
 
     private PrincipalController principalController;
-    private EstoqueApiService apiService;
     private ObservableList<Usuario> listaUsuarios;
-    private ObservableList<ItemEstoque> listaItens;
+    private FilteredList<Usuario> usuariosFiltrados;
 
     @FXML
     public void initialize() {
+        filtroEquipe.getItems().setAll(
+                "Todas as equipes", "Almoxarifado Central", "Compras e Suprimentos", "Expedição", "Manutenção");
+        filtroEquipe.setValue("Todas as equipes");
+        filtroPermissao.getItems().setAll(
+                "Todos os níveis", "OPERADOR", "ESTOQUISTA", "SUPERVISOR", "ADMIN");
+        filtroPermissao.setValue("Todos os níveis");
+        filtroStatus.getItems().setAll("Todos", "Ativos", "Inativos");
+        filtroStatus.setValue("Todos");
+
         colId.setCellValueFactory(new PropertyValueFactory<>("id"));
         colNome.setCellValueFactory(new PropertyValueFactory<>("nome"));
-        colCargo.setCellValueFactory(cell -> {
-            String cargo = cell.getValue().getCargo();
-            return new SimpleStringProperty(cargo != null && !cargo.isBlank() ? cargo : "—");
-        });
+        colMatricula.setCellValueFactory(cell -> texto(cell.getValue().getMatricula()));
+        colEquipe.setCellValueFactory(cell -> texto(cell.getValue().getEquipe()));
+        colTurno.setCellValueFactory(cell -> texto(cell.getValue().getTurno()));
+        colPermissao.setCellValueFactory(new PropertyValueFactory<>("nivelPermissao"));
+        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(
+                Boolean.TRUE.equals(cell.getValue().getAtivo()) ? "Ativo" : "Inativo"));
+        colRegistros.setCellValueFactory(new PropertyValueFactory<>("totalRegistrosCriados"));
+        colMovimentacoes.setCellValueFactory(new PropertyValueFactory<>("totalMovimentacoes"));
 
-        campoNomeUsuario.textProperty().addListener((obs, antigo, novo) -> ocultarErroNome());
+        campoBusca.textProperty().addListener((obs, antigo, novo) -> aplicarFiltros());
+        filtroEquipe.valueProperty().addListener((obs, antigo, novo) -> aplicarFiltros());
+        filtroPermissao.valueProperty().addListener((obs, antigo, novo) -> aplicarFiltros());
+        filtroStatus.valueProperty().addListener((obs, antigo, novo) -> aplicarFiltros());
+        tabelaUsuarios.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                visualizarSelecionado();
+            }
+        });
     }
 
     public void inicializarContexto(
             PrincipalController principalController,
-            EstoqueApiService apiService,
-            ObservableList<Usuario> listaUsuarios,
-            ObservableList<ItemEstoque> listaItens) {
+            ObservableList<Usuario> listaUsuarios) {
         this.principalController = principalController;
-        this.apiService = apiService;
         this.listaUsuarios = listaUsuarios;
-        this.listaItens = listaItens;
-
-        tabelaUsuarios.setItems(listaUsuarios);
-        botaoAdicionarUsuario.disableProperty().bind(principalController.requisicaoEmAndamentoProperty());
-        botaoExcluirUsuario.disableProperty().bind(
-                tabelaUsuarios.getSelectionModel().selectedItemProperty().isNull()
-                        .or(principalController.requisicaoEmAndamentoProperty())
-        );
+        botaoAtualizar.disableProperty().bind(principalController.requisicaoEmAndamentoProperty());
+        botaoVisualizar.disableProperty().bind(tabelaUsuarios.getSelectionModel().selectedItemProperty().isNull()
+                .or(principalController.requisicaoEmAndamentoProperty()));
+        campoBusca.setText(principalController.getFiltroUsuarioBusca());
+        filtroEquipe.setValue(principalController.getFiltroUsuarioEquipe());
+        filtroPermissao.setValue(principalController.getFiltroUsuarioPermissao());
+        filtroStatus.setValue(principalController.getFiltroUsuarioStatus());
+        usuariosFiltrados = new FilteredList<>(listaUsuarios, usuario -> true);
+        tabelaUsuarios.setItems(usuariosFiltrados);
+        aplicarFiltros();
     }
 
     @FXML
-    private void adicionarUsuario() {
-        ocultarErroNome();
-
-        String nomeBruto = campoNomeUsuario.getText();
-        String erro = ValidadorEstoque.validarNomeUsuario(nomeBruto);
-        if (erro != null) {
-            mostrarErroNome(erro);
-            campoNomeUsuario.requestFocus();
-            return;
-        }
-
-        String nome = nomeBruto.trim();
-        boolean jaExiste = listaUsuarios.stream()
-                .anyMatch(u -> u.getNome() != null && u.getNome().trim().equalsIgnoreCase(nome));
-        if (jaExiste) {
-            mostrarErroNome("Já existe um usuário cadastrado com este nome.");
-            campoNomeUsuario.requestFocus();
-            return;
-        }
-
-        String cargoBruto = campoCargoUsuario.getText();
-        String cargo = (cargoBruto == null || cargoBruto.trim().isEmpty()) ? null : cargoBruto.trim();
-
-        enviarCriacao(new Usuario(null, nome, cargo));
-    }
-
-    private void enviarCriacao(Usuario novoUsuario) {
-        if (principalController.isRequisicaoEmAndamento()) {
-            return;
-        }
-        principalController.iniciarRequisicao();
-        principalController.exibirCarregamento(true, "Cadastrando usuário...");
-
-        apiService.criarUsuario(novoUsuario)
-                .thenAccept(criado -> Platform.runLater(() -> {
-                    principalController.finalizarRequisicao();
-                    listaUsuarios.add(criado);
-                    listaUsuarios.sort(Comparator.comparing(
-                            u -> u.getNome() == null ? "" : u.getNome(),
-                            String.CASE_INSENSITIVE_ORDER
-                    ));
-                    campoNomeUsuario.clear();
-                    campoCargoUsuario.clear();
-                    principalController.exibirCarregamento(false, null);
-                    principalController.exibirSucesso("Usuário cadastrado com sucesso.");
-                }))
-                .exceptionally(ex -> {
-                    principalController.registrarErroConsole("Falha ao cadastrar usuário no Supabase", ex);
-                    Platform.runLater(() -> {
-                        principalController.finalizarRequisicao();
-                        principalController.exibirCarregamento(false, null);
-                        principalController.exibirErro(
-                                "Falha ao cadastrar usuário. Consulte o console para detalhes.",
-                                () -> enviarCriacao(novoUsuario)
-                        );
-                    });
-                    return null;
-                });
+    private void atualizar() {
+        principalController.carregarDadosIniciais();
     }
 
     @FXML
-    private void excluirSelecionado() {
+    private void visualizarSelecionado() {
         Usuario selecionado = tabelaUsuarios.getSelectionModel().getSelectedItem();
-        if (selecionado == null) return;
-
-        ButtonType cancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
-        ButtonType excluir = new ButtonType("Excluir", ButtonBar.ButtonData.OTHER);
-
-        Alert confirmacao = new Alert(Alert.AlertType.CONFIRMATION, "", cancelar, excluir);
-        confirmacao.setTitle("Confirmar exclusão");
-        confirmacao.setHeaderText(null);
-        confirmacao.setContentText(null);
-
-        if (tabelaUsuarios.getScene() != null && tabelaUsuarios.getScene().getWindow() != null) {
-            confirmacao.initOwner(tabelaUsuarios.getScene().getWindow());
-        }
-
-        DialogPane pane = confirmacao.getDialogPane();
-        pane.getStyleClass().add("dialog-confirmacao-exclusao");
-        pane.setGraphic(null);
-        pane.setPrefWidth(420);
-
-        FontIcon icone = new FontIcon("fth-trash-2");
-        icone.setIconSize(22);
-        icone.getStyleClass().add("dialogo-icone-exclusao");
-
-        Label titulo = new Label("Excluir usuário?");
-        titulo.getStyleClass().add("dialogo-titulo");
-
-        Label detalhes = new Label("Responsável: " + selecionado.getNome());
-        detalhes.setWrapText(true);
-        detalhes.getStyleClass().add("dialogo-detalhes");
-
-        Label aviso = new Label("Os itens associados ficarão sem responsável atribuído.");
-        aviso.setWrapText(true);
-        aviso.getStyleClass().add("dialogo-aviso");
-
-        VBox texto = new VBox(7, titulo, detalhes, aviso);
-        texto.setMaxWidth(320);
-        HBox conteudo = new HBox(14, icone, texto);
-        conteudo.setAlignment(Pos.CENTER_LEFT);
-        conteudo.getStyleClass().add("dialogo-conteudo-exclusao");
-        pane.setContent(conteudo);
-
-        ((Button) pane.lookupButton(cancelar)).getStyleClass().add("botao-secundario");
-        ((Button) pane.lookupButton(excluir)).getStyleClass().add("botao-perigo");
-
-        if (tabelaUsuarios.getScene() != null) {
-            pane.getStylesheets().addAll(tabelaUsuarios.getScene().getStylesheets());
-            if (tabelaUsuarios.getScene().getRoot().getStyleClass().contains("tema-escuro")) {
-                pane.getStyleClass().add("tema-escuro");
-            }
-        }
-
-        Optional<ButtonType> resposta = confirmacao.showAndWait();
-        if (resposta.isPresent() && resposta.get() == excluir) {
-            executarExclusao(selecionado);
+        if (selecionado != null) {
+            principalController.abrirPerfilUsuario(selecionado);
         }
     }
 
-    private void executarExclusao(Usuario usuario) {
-        if (principalController.isRequisicaoEmAndamento()) {
+    @FXML
+    private void novoUsuario() {
+        principalController.abrirNovoUsuario();
+    }
+
+    @FXML
+    private void limparFiltros() {
+        campoBusca.clear();
+        filtroEquipe.setValue("Todas as equipes");
+        filtroPermissao.setValue("Todos os níveis");
+        filtroStatus.setValue("Todos");
+    }
+
+    private void aplicarFiltros() {
+        if (usuariosFiltrados == null) {
             return;
         }
-        principalController.iniciarRequisicao();
-        principalController.exibirCarregamento(true, "Removendo usuário...");
+        String termo = campoBusca.getText() == null
+                ? "" : campoBusca.getText().trim().toLowerCase(Locale.ROOT);
+        String equipe = filtroEquipe.getValue();
+        String permissao = filtroPermissao.getValue();
+        String status = filtroStatus.getValue();
 
-        apiService.excluirUsuario(usuario.getId())
-                .thenAccept(v -> Platform.runLater(() -> {
-                    principalController.finalizarRequisicao();
-                    listaUsuarios.remove(usuario);
-                    for (ItemEstoque item : listaItens) {
-                        if (usuario.getId().equals(item.getUsuarioId())) {
-                            item.setUsuarioId(null);
-                            item.setUsuario(null);
-                        }
-                    }
-                    principalController.exibirCarregamento(false, null);
-                    principalController.exibirSucesso("Usuário removido com sucesso.");
-                }))
-                .exceptionally(ex -> {
-                    principalController.registrarErroConsole("Falha ao excluir usuário do Supabase", ex);
-                    Platform.runLater(() -> {
-                        principalController.finalizarRequisicao();
-                        principalController.exibirCarregamento(false, null);
-                        principalController.exibirErro(
-                                "Falha ao excluir usuário. Consulte o console para detalhes.",
-                                () -> executarExclusao(usuario)
-                        );
-                    });
-                    return null;
-                });
-    }
-
-    private void mostrarErroNome(String mensagem) {
-        if (!campoNomeUsuario.getStyleClass().contains("campo-invalido")) {
-            campoNomeUsuario.getStyleClass().add("campo-invalido");
+        usuariosFiltrados.setPredicate(usuario -> {
+            boolean correspondeBusca = termo.isEmpty()
+                    || contem(usuario.getNome(), termo)
+                    || contem(usuario.getMatricula(), termo)
+                    || contem(usuario.getCargo(), termo)
+                    || contem(usuario.getEquipe(), termo);
+            boolean correspondeEquipe = equipe == null || equipe.equals("Todas as equipes")
+                    || equipe.equals(usuario.getEquipe());
+            boolean correspondePermissao = permissao == null || permissao.equals("Todos os níveis")
+                    || permissao.equals(usuario.getNivelPermissao());
+            boolean correspondeStatus = status == null || status.equals("Todos")
+                    || status.equals("Ativos") == Boolean.TRUE.equals(usuario.getAtivo());
+            return correspondeBusca && correspondeEquipe && correspondePermissao && correspondeStatus;
+        });
+        if (principalController != null) {
+            principalController.guardarFiltrosUsuarios(
+                    campoBusca.getText() == null ? "" : campoBusca.getText(),
+                    equipe == null ? "Todas as equipes" : equipe,
+                    permissao == null ? "Todos os níveis" : permissao,
+                    status == null ? "Todos" : status);
         }
-        erroNomeUsuario.setText(mensagem);
-        erroNomeUsuario.setVisible(true);
-        erroNomeUsuario.setManaged(true);
     }
 
-    private void ocultarErroNome() {
-        campoNomeUsuario.getStyleClass().remove("campo-invalido");
-        erroNomeUsuario.setText("");
-        erroNomeUsuario.setVisible(false);
-        erroNomeUsuario.setManaged(false);
+    private static boolean contem(String valor, String termo) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(termo);
+    }
+
+    private static SimpleStringProperty texto(String valor) {
+        return new SimpleStringProperty(valor == null || valor.isBlank() ? "—" : valor);
     }
 }

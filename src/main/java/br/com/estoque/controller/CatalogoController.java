@@ -38,6 +38,7 @@ public class CatalogoController {
     @FXML private Label subtituloCatalogo;
     @FXML private TextField campoBusca;
     @FXML private ComboBox<String> filtroCategoria;
+    @FXML private Button botaoAtualizar;
     @FXML private Button botaoEditar;
     @FXML private Button botaoExcluir;
 
@@ -86,6 +87,7 @@ public class CatalogoController {
         this.apiService = apiService;
         this.listaItens = listaItens;
 
+        botaoAtualizar.disableProperty().bind(principalController.requisicaoEmAndamentoProperty());
         botaoExcluir.disableProperty().bind(
                 tabelaEstoque.getSelectionModel().selectedItemProperty().isNull()
                         .or(principalController.requisicaoEmAndamentoProperty())
@@ -107,6 +109,11 @@ public class CatalogoController {
         );
 
         atualizarCategorias();
+    }
+
+    @FXML
+    private void atualizar() {
+        principalController.carregarDadosIniciais();
     }
 
     private void atualizarCategorias() {
@@ -288,10 +295,8 @@ public class CatalogoController {
                                 null
                         );
 
-                        principalController.exibirErro(
-                                "Falha ao excluir item. Consulte o console para detalhes.",
-                                () -> executarExclusao(item)
-                        );
+                        principalController.exibirErroOperacao(
+                                "Não foi possível excluir o item.", ex, () -> executarExclusao(item));
                     });
 
                     return null;

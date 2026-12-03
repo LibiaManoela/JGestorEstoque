@@ -40,6 +40,12 @@
                 </graphic>
             </Button>
 
+            <Button fx:id="btnMenuMovimentacoes" text="Movimentações" onAction="#abrirMovimentacoes" styleClass="botao-menu">
+                <graphic>
+                    <FontIcon iconLiteral="fth-activity" iconSize="16" iconColor="#ECFDF5"/>
+                </graphic>
+            </Button>
+
             <Region VBox.vgrow="ALWAYS"/>
 
             <Button fx:id="botaoTema" text="Modo escuro" onAction="#alternarTema" styleClass="botao-menu">
@@ -62,6 +68,17 @@
                     <FontIcon iconLiteral="fth-wifi-off" iconSize="15" iconColor="#D1FAE5"/>
                 </graphic>
             </ToggleButton>
+
+            <HBox alignment="CENTER_LEFT" spacing="9" styleClass="sessao-usuario">
+                <FontIcon iconLiteral="fth-user" iconSize="15" iconColor="#B7E4CE"/>
+                <Label fx:id="labelUsuarioLogado" text="Usuário" styleClass="sessao-usuario-label"
+                       wrapText="true" HBox.hgrow="ALWAYS"/>
+            </HBox>
+            <Button fx:id="botaoSair" text="Sair da conta" onAction="#sair" styleClass="botao-menu">
+                <graphic>
+                    <FontIcon iconLiteral="fth-log-out" iconSize="16" iconColor="#ECFDF5"/>
+                </graphic>
+            </Button>
         </VBox>
     </left>
 

@@ -19,6 +19,12 @@
         </VBox>
 
         <HBox spacing="10">
+            <Button fx:id="botaoAtualizar" text="Atualizar" onAction="#atualizar"
+                    styleClass="botao-secundario">
+                <graphic>
+                    <FontIcon iconLiteral="fth-refresh-cw" iconSize="15"/>
+                </graphic>
+            </Button>
             <Button fx:id="botaoEditar" text="Editar item" onAction="#editarSelecionado"
                     styleClass="botao-secundario" disable="true">
                 <graphic>

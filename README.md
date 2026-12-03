@@ -32,11 +32,13 @@ A aplicação lê configurações do ambiente do processo. No IntelliJ, abra
 SUPABASE_URL=https://SEU_PROJECT_REF.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_sua_chave_publica
 SUPABASE_TABLE=itens_estoque
+SUPABASE_USERS_TABLE=usuarios
 ```
 
 `SUPABASE_PUBLISHABLE_KEY` é obrigatória. `SUPABASE_URL` pode ser omitida
 somente se usar o projeto padrão definido no serviço. `SUPABASE_TABLE` é
-opcional se sua tabela se chamar `itens_estoque`. Como alternativa à chave
+opcional se sua tabela se chamar `itens_estoque`, e `SUPABASE_USERS_TABLE` é
+opcional se a tabela de responsáveis se chamar `usuarios`. Como alternativa à chave
 publicável, o código também aceita a chave legada em `SUPABASE_ANON_KEY`.
 Digite os nomes das variáveis sem espaços antes ou depois. Para chave
 `sb_publishable_...`, o aplicativo envia o valor no cabeçalho `apikey`; não
@@ -48,10 +50,11 @@ deve ser distribuída em um aplicativo desktop. `SUPABASE_JWKS_URL` serve para
 validar tokens JWT em servidores que implementam autenticação; este aplicativo
 não usa essa configuração.
 
-A tabela precisa conter as colunas `id`, `nome`, `sku`, `categoria`, `quantidade`,
-`estoque_minimo` e `preco_unitario`. O `id` deve ser gerado pelo banco; os demais
-campos devem aceitar os tipos correspondentes aos valores do formulário (texto,
-inteiro e numérico).
+A tabela `itens_estoque` precisa conter as colunas `id`, `nome`, `sku`, `categoria`, `quantidade`,
+`estoque_minimo`, `preco_unitario` e `usuario_id` (chave estrangeira opcional para `public.usuarios(id)` com `on delete set null`).
+A tabela `usuarios` precisa conter `id`, `nome` e `cargo` (opcional).
+O `id` em ambas as tabelas deve ser gerado pelo banco; os demais campos devem aceitar os tipos correspondentes aos valores do formulário (texto, inteiro e numérico).
+O script SQL completo para criar a tabela `usuarios`, a coluna `usuario_id` e as políticas RLS encontra-se em `supabase/migrations/001_usuarios_responsavel.sql`.
 O serviço também aceita `SUPABASE_URL` terminando em `/rest/v1`; caso contrário,
 adiciona esse caminho automaticamente. A chave é enviada no cabeçalho `apikey`.
 
@@ -91,24 +94,32 @@ src/main/
 ├── java/br/com/estoque/
 │   ├── App.java                     # Ponto de entrada da aplicação JavaFX
 │   ├── controller/
-│   │   ├── PrincipalController.java # Gerencia o menu lateral, troca de telas, loading e banners de rede
-│   │   ├── CatalogoController.java  # Tabela principal, busca em tempo real, filtro por categoria e exclusão
-│   │   ├── FormularioController.java # Cadastro (POST) e edição (PATCH) com feedback visual de erros
-│   │   └── ReposicaoController.java # Filtra itens abaixo do mínimo e executa entradas rápidas (PATCH)
+│   │   ├── PrincipalController.java # Gerencia o menu lateral, troca de telas, bloqueio global de requisições, loading e banners de rede
+│   │   ├── CatalogoController.java  # Tabela principal, busca por nome/SKU/responsável, filtro por categoria e exclusão
+│   │   ├── FormularioController.java # Cadastro (POST) e edição (PATCH) com seleção de responsável e validação interativa
+│   │   ├── ReposicaoController.java # Filtra itens abaixo do mínimo, exibe responsável e executa entradas rápidas (PATCH)
+│   │   └── UsuariosController.java  # Cadastro e exclusão de usuários responsáveis pelos registros
 │   ├── model/
-│   │   ├── ItemEstoque.java         # Modelo de domínio mapeado com anotações Jackson
+│   │   ├── ItemEstoque.java         # Modelo de domínio mapeado com anotações Jackson (incluindo vínculo com responsável)
+│   │   └── Usuario.java             # Modelo de usuário responsável (id, nome, cargo)
 │   ├── service/
-│   │   └── EstoqueApiService.java   # Chamadas Supabase assíncronas e simulação de falha de rede
+│   │   └── EstoqueApiService.java   # Chamadas Supabase assíncronas (itens + join de usuários) e simulação de falha de rede
 │   └── validation/
-│       └── ValidadorEstoque.java    # Regras de negócio e validação desacopladas da interface
+│       └── ValidadorEstoque.java    # Regras de negócio, interpretação de preços e validação desacopladas da interface
 └── resources/
-    ├── css/estilo.css               # Folha de estilo global da aplicação
-    └── fxml/                        # Telas declarativas (principal, catálogo, formulário e reposição)
+    ├── css/estilo.css               # Folha de estilo global da aplicação (tema claro e escuro)
+    └── fxml/                        # Telas declarativas (principal, catálogo, formulário, reposição e usuários)
+supabase/
+└── migrations/
+    └── 001_usuarios_responsavel.sql # Migração SQL para tabela de usuários, FK usuario_id e políticas RLS
 ```
 
-## Melhorias de interface
+## Melhorias de interface e usabilidade
 
 - Interface refinada com estilo consistente, cards, tabelas, formulários e espaçamentos.
-- Alternância de tema claro/escuro no menu lateral; preferência armazenada localmente via Java Preferences.
-- Confirmação de exclusão com nome do item, SKU, Cancelar e Excluir.
+- Alternância de tema claro/escuro no menu lateral (com contraste corrigido no cabeçalho das tabelas e destaque de erros no tema escuro); preferência armazenada localmente via Java Preferences.
+- Tela dedicada de Usuários para cadastrar/excluir responsáveis, com associação direta nos formulários e coluna Responsável nas tabelas de catálogo e reposição.
+- Validação amigável no formulário: limpeza imediata do erro ao editar, validação por campo ao sair do foco, normalização automática de SKU, aceitação de preços com `R$` e separador de milhar, dica visível quando não há usuários cadastrados e foco/rolagem automática para o primeiro campo inválido.
+- Bloqueio automático dos botões que disparam requisições enquanto há uma operação de rede em andamento, evitando envios duplicados.
+- Confirmação de exclusão com nome do item, SKU, Cancelar e Excluir (e aviso de desassociação ao excluir usuário).
 - Janela com tamanho mínimo ajustado para acomodar telas menores.

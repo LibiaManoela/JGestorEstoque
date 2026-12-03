@@ -7,6 +7,8 @@ import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -50,6 +52,8 @@ public class PrincipalController {
 
     private final EstoqueApiService apiService = new EstoqueApiService();
     private final ObservableList<ItemEstoque> listaItens = FXCollections.observableArrayList();
+    private final ReadOnlyBooleanWrapper requisicaoEmAndamento = new ReadOnlyBooleanWrapper(false);
+    private int requisicoesAtivas;
 
     private Runnable ultimaAcaoFalha;
     private final Preferences preferencias = Preferences.userNodeForPackage(PrincipalController.class);
@@ -57,9 +61,31 @@ public class PrincipalController {
 
     @FXML
     public void initialize() {
+        btnMenuSincronizar.disableProperty().bind(requisicaoEmAndamento.getReadOnlyProperty());
+        botaoTentarNovamente.disableProperty().bind(requisicaoEmAndamento.getReadOnlyProperty());
         javafx.application.Platform.runLater(() -> aplicarTema(preferencias.getBoolean(CHAVE_TEMA, false)));
         carregarDadosIniciais();
         abrirCatalogo();
+    }
+
+    public ReadOnlyBooleanProperty requisicaoEmAndamentoProperty() {
+        return requisicaoEmAndamento.getReadOnlyProperty();
+    }
+
+    public boolean isRequisicaoEmAndamento() {
+        return requisicaoEmAndamento.get();
+    }
+
+    public void iniciarRequisicao() {
+        requisicoesAtivas++;
+        requisicaoEmAndamento.set(true);
+    }
+
+    public void finalizarRequisicao() {
+        if (requisicoesAtivas > 0) {
+            requisicoesAtivas--;
+        }
+        requisicaoEmAndamento.set(requisicoesAtivas > 0);
     }
 
 
@@ -80,9 +106,14 @@ public class PrincipalController {
 
     @FXML
     public void carregarDadosIniciais() {
+        if (isRequisicaoEmAndamento()) {
+            return;
+        }
+        iniciarRequisicao();
         exibirCarregamento(true, "Carregando itens do estoque...");
         apiService.listarItens()
                 .thenAccept(itens -> Platform.runLater(() -> {
+                    finalizarRequisicao();
                     listaItens.setAll(itens);
                     exibirCarregamento(false, null);
                     exibirSucesso("Estoque sincronizado com sucesso.");
@@ -90,6 +121,7 @@ public class PrincipalController {
                 .exceptionally(ex -> {
                     registrarErroConsole("Falha ao carregar o catálogo do Supabase", ex);
                     Platform.runLater(() -> {
+                        finalizarRequisicao();
                         exibirCarregamento(false, null);
                         exibirErro("Falha ao carregar o estoque. Consulte o console para detalhes.",
                                 this::carregarDadosIniciais);

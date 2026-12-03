@@ -70,11 +70,7 @@ public class CatalogoController {
         });
 
         tabelaEstoque.getSelectionModel().selectedItemProperty()
-                .addListener((obs, antigo, novo) -> {
-                    boolean temSelecao = novo != null;
-                    botaoEditar.setDisable(!temSelecao);
-                    botaoExcluir.setDisable(!temSelecao);
-                });
+                .addListener((obs, antigo, novo) -> botaoEditar.setDisable(novo == null));
     }
 
     public void inicializarContexto(
@@ -85,6 +81,11 @@ public class CatalogoController {
         this.principalController = principalController;
         this.apiService = apiService;
         this.listaItens = listaItens;
+
+        botaoExcluir.disableProperty().bind(
+                tabelaEstoque.getSelectionModel().selectedItemProperty().isNull()
+                        .or(principalController.requisicaoEmAndamentoProperty())
+        );
 
         this.listaFiltrada = new FilteredList<>(listaItens, p -> true);
         tabelaEstoque.setItems(listaFiltrada);
@@ -246,6 +247,10 @@ public class CatalogoController {
     }
 
     private void executarExclusao(ItemEstoque item) {
+        if (principalController.isRequisicaoEmAndamento()) {
+            return;
+        }
+        principalController.iniciarRequisicao();
         principalController.exibirCarregamento(
                 true,
                 "Removendo item..."
@@ -253,6 +258,7 @@ public class CatalogoController {
 
         apiService.excluirItem(item.getId())
                 .thenAccept(v -> Platform.runLater(() -> {
+                    principalController.finalizarRequisicao();
                     listaItens.remove(item);
 
                     principalController.exibirCarregamento(
@@ -271,6 +277,7 @@ public class CatalogoController {
                     );
 
                     Platform.runLater(() -> {
+                        principalController.finalizarRequisicao();
                         principalController.exibirCarregamento(
                                 false,
                                 null

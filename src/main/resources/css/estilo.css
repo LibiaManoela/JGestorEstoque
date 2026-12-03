@@ -218,7 +218,10 @@
     -fx-effect: dropshadow(gaussian, rgba(56, 150, 109, 0.12), 6, 0.1, 0, 1);
 }
 
-.text-field.campo-invalido, .combo-box.campo-invalido {
+.text-field.campo-invalido,
+.combo-box.campo-invalido,
+.text-field.campo-invalido:focused,
+.combo-box.campo-invalido:focused {
     -fx-border-color: #DC2626;
     -fx-border-width: 1.5;
     -fx-background-color: #FEF2F2;
@@ -241,6 +244,12 @@
 .table-view .column-header-background {
     -fx-background-color: #F0F3F7;
     -fx-background-radius: 9 9 0 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent #E3E8EF #E3E8EF transparent;
 }
 
 .table-view .column-header .label {
@@ -386,8 +395,19 @@
     -fx-background-color: #273445;
 }
 
+.tema-escuro .table-view .column-header,
+.tema-escuro .table-view .filler,
+.tema-escuro .table-view .column-header-background .show-hide-columns-button {
+    -fx-background-color: #273445;
+    -fx-border-color: transparent #334155 #334155 transparent;
+}
+
 .tema-escuro .table-view .column-header .label {
-    -fx-text-fill: #CBD5E1;
+    -fx-text-fill: #F1F5F9;
+}
+
+.tema-escuro .table-view .column-header .arrow {
+    -fx-background-color: #CBD5E1;
 }
 
 .tema-escuro .table-row-cell:odd {
@@ -426,6 +446,19 @@
 
 .tema-escuro .text-field, .tema-escuro .combo-box, .tema-escuro .spinner {
     -fx-prompt-text-fill: #9CA3AF;
+}
+
+.tema-escuro .text-field.campo-invalido,
+.tema-escuro .combo-box.campo-invalido,
+.tema-escuro .text-field.campo-invalido:focused,
+.tema-escuro .combo-box.campo-invalido:focused {
+    -fx-border-color: #F87171;
+    -fx-border-width: 1.5;
+    -fx-background-color: #3B1D24;
+}
+
+.tema-escuro .mensagem-erro {
+    -fx-text-fill: #FCA5A5;
 }
 
 .tema-escuro .combo-box .list-cell {

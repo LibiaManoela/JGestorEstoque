@@ -43,10 +43,6 @@ public class ReposicaoController {
         spinnerQuantidadeRepor.setValueFactory(
                 new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 10000, 10)
         );
-
-        tabelaCriticos.getSelectionModel().selectedItemProperty().addListener((obs, antigo, novo) ->
-                botaoRepor.setDisable(novo == null)
-        );
     }
 
     public void inicializarContexto(PrincipalController principalController,
@@ -56,6 +52,10 @@ public class ReposicaoController {
         this.apiService = apiService;
         this.itensCriticos = new FilteredList<>(listaItens, ItemEstoque::isEstoqueCritico);
         tabelaCriticos.setItems(itensCriticos);
+        botaoRepor.disableProperty().bind(
+                tabelaCriticos.getSelectionModel().selectedItemProperty().isNull()
+                        .or(principalController.requisicaoEmAndamentoProperty())
+        );
     }
 
     @FXML
@@ -63,8 +63,15 @@ public class ReposicaoController {
         ItemEstoque selecionado = tabelaCriticos.getSelectionModel().getSelectedItem();
         if (selecionado == null) return;
 
-        Integer quantidadeAtual = selecionado.getQuantidade();
         int quantidadeAdicionar = spinnerQuantidadeRepor.getValue();
+        executarReposicao(selecionado, quantidadeAdicionar);
+    }
+
+    private void executarReposicao(ItemEstoque item, int quantidadeAdicionar) {
+        if (principalController.isRequisicaoEmAndamento()) {
+            return;
+        }
+        Integer quantidadeAtual = item.getQuantidade();
         if (quantidadeAtual == null || (long) quantidadeAtual + quantidadeAdicionar > 100000) {
             principalController.exibirErro(
                     "A reposição ultrapassa o limite de 100.000 unidades.",
@@ -73,27 +80,30 @@ public class ReposicaoController {
         }
 
         int quantidadeAnterior = quantidadeAtual;
-        selecionado.setQuantidade(quantidadeAnterior + quantidadeAdicionar);
+        item.setQuantidade(quantidadeAnterior + quantidadeAdicionar);
 
+        principalController.iniciarRequisicao();
         principalController.exibirCarregamento(true,
                 "Registrando reposição...");
-        apiService.atualizarItem(selecionado)
+        apiService.atualizarItem(item)
                 .thenAccept(itemAtualizado -> Platform.runLater(() -> {
+                    principalController.finalizarRequisicao();
                     tabelaCriticos.refresh();
                     itensCriticos.setPredicate(ItemEstoque::isEstoqueCritico);
                     principalController.exibirCarregamento(false, null);
                     principalController.exibirSucesso(
-                            "Estoque atualizado para " + selecionado.getQuantidade() + " unidades.");
+                            "Estoque atualizado para " + item.getQuantidade() + " unidades.");
                 }))
                 .exceptionally(ex -> {
                     principalController.registrarErroConsole("Falha ao registrar reposição no Supabase", ex);
                     Platform.runLater(() -> {
-                        selecionado.setQuantidade(quantidadeAnterior);
+                        principalController.finalizarRequisicao();
+                        item.setQuantidade(quantidadeAnterior);
                         tabelaCriticos.refresh();
                         principalController.exibirCarregamento(false, null);
                         principalController.exibirErro(
                                 "Falha ao registrar reposição. Consulte o console para detalhes.",
-                                this::registrarReposicao);
+                                () -> executarReposicao(item, quantidadeAdicionar));
                     });
                     return null;
                 });

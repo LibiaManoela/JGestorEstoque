@@ -6,18 +6,31 @@ import br.com.estoque.validation.ValidadorEstoque;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 
 // Tela 2: Controla o formulário de cadastro e edição completa de insumos com exibição de erros.
 public class FormularioController {
 
+    private record CampoValidavel(
+            String chave,
+            Control controle,
+            Label rotuloErro,
+            Supplier<String> validador,
+            Supplier<Boolean> temValorPreenchido
+    ) {}
+
+    @FXML private ScrollPane scrollFormulario;
     @FXML private Label tituloTela;
     @FXML private Label subtituloFormulario;
     @FXML private Label labelNome;
@@ -47,10 +60,45 @@ public class FormularioController {
     private EstoqueApiService apiService;
     private ObservableList<ItemEstoque> listaItens;
     private ItemEstoque itemEmEdicao;
+    private List<CampoValidavel> camposValidaveis;
+    private boolean tentouSalvar;
 
     @FXML
     public void initialize() {
         atualizarOpcoesCategoria();
+        camposValidaveis = List.of(
+                new CampoValidavel(
+                        "nome", campoNome, erroNome,
+                        () -> ValidadorEstoque.validarNome(campoNome.getText()),
+                        () -> textoPreenchido(campoNome)
+                ),
+                new CampoValidavel(
+                        "sku", campoSku, erroSku,
+                        () -> ValidadorEstoque.validarSku(campoSku.getText()),
+                        () -> textoPreenchido(campoSku)
+                ),
+                new CampoValidavel(
+                        "categoria", campoCategoria, erroCategoria,
+                        () -> ValidadorEstoque.validarCategoria(campoCategoria.getValue()),
+                        () -> campoCategoria.getValue() != null && !campoCategoria.getValue().trim().isEmpty()
+                ),
+                new CampoValidavel(
+                        "quantidade", campoQuantidade, erroQuantidade,
+                        () -> ValidadorEstoque.validarQuantidade(campoQuantidade.getText()),
+                        () -> textoPreenchido(campoQuantidade)
+                ),
+                new CampoValidavel(
+                        "estoqueMinimo", campoEstoqueMinimo, erroEstoqueMinimo,
+                        () -> ValidadorEstoque.validarEstoqueMinimo(campoEstoqueMinimo.getText()),
+                        () -> textoPreenchido(campoEstoqueMinimo)
+                ),
+                new CampoValidavel(
+                        "preco", campoPreco, erroPreco,
+                        () -> ValidadorEstoque.validarPreco(campoPreco.getText()),
+                        () -> textoPreenchido(campoPreco)
+                )
+        );
+        configurarTratamentoInterativoDosCampos();
     }
 
     public void inicializarContexto(PrincipalController principalController,
@@ -61,6 +109,9 @@ public class FormularioController {
         this.apiService = apiService;
         this.listaItens = listaItens;
         this.itemEmEdicao = itemEmEdicao;
+        this.tentouSalvar = false;
+        btnSalvar.disableProperty().bind(principalController.requisicaoEmAndamentoProperty());
+        limparErrosVisuais();
         atualizarTitulo();
 
         if (itemEmEdicao != null) {
@@ -75,6 +126,56 @@ public class FormularioController {
             campoEstoqueMinimo.setText(String.valueOf(itemEmEdicao.getEstoqueMinimo()));
             campoPreco.setText(String.format("%.2f", itemEmEdicao.getPrecoUnitario()));
         }
+    }
+
+    private void configurarTratamentoInterativoDosCampos() {
+        for (CampoValidavel campo : camposValidaveis) {
+            if (campo.controle() instanceof TextField textField) {
+                textField.textProperty().addListener((obs, antigo, novo) ->
+                        ocultarErro(campo.controle(), campo.rotuloErro())
+                );
+            } else if (campo.controle() instanceof ComboBox<?> comboBox) {
+                comboBox.valueProperty().addListener((obs, antigo, novo) ->
+                        ocultarErro(campo.controle(), campo.rotuloErro())
+                );
+            }
+
+            campo.controle().focusedProperty().addListener((obs, estavaFocado, estaFocado) -> {
+                if (!estavaFocado || estaFocado || (btnCancelar != null && btnCancelar.isFocused())) {
+                    return;
+                }
+                if (campo.controle() == campoSku) {
+                    normalizarCampoSku();
+                }
+                if (tentouSalvar || campo.temValorPreenchido().get()) {
+                    validarCampoIndividual(campo);
+                }
+            });
+        }
+    }
+
+    private void normalizarCampoSku() {
+        String texto = campoSku.getText();
+        if (texto == null) {
+            return;
+        }
+        String normalizado = texto.trim().toUpperCase(Locale.ROOT);
+        if (!normalizado.equals(texto)) {
+            campoSku.setText(normalizado);
+        }
+    }
+
+    private void validarCampoIndividual(CampoValidavel campo) {
+        String mensagem = campo.validador().get();
+        if (mensagem != null) {
+            marcarErro(campo.controle(), campo.rotuloErro(), mensagem);
+        } else {
+            ocultarErro(campo.controle(), campo.rotuloErro());
+        }
+    }
+
+    private static boolean textoPreenchido(TextField campo) {
+        return campo.getText() != null && !campo.getText().trim().isEmpty();
     }
 
     private void atualizarTitulo() {
@@ -97,7 +198,9 @@ public class FormularioController {
 
     @FXML
     private void salvar() {
+        tentouSalvar = true;
         limparErrosVisuais();
+        normalizarCampoSku();
 
         String nome = campoNome.getText();
         String sku = campoSku.getText() != null
@@ -114,12 +217,13 @@ public class FormularioController {
 
         if (!erros.isEmpty()) {
             exibirErrosNosCampos(erros);
+            focarPrimeiroCampoComErro(erros);
             return;
         }
 
         int quantidade = Integer.parseInt(qtdTexto.trim());
         int minimo = Integer.parseInt(minTexto.trim());
-        double preco = Double.parseDouble(precoTexto.trim().replace(",", "."));
+        double preco = ValidadorEstoque.interpretarPreco(precoTexto);
 
         if (itemEmEdicao == null) {
             ItemEstoque novoItem = new ItemEstoque(null, nome.trim(), sku, categoria, quantidade, minimo, preco);
@@ -132,10 +236,15 @@ public class FormularioController {
     }
 
     private void enviarCriacao(ItemEstoque novoItem) {
+        if (principalController.isRequisicaoEmAndamento()) {
+            return;
+        }
+        principalController.iniciarRequisicao();
         principalController.exibirCarregamento(true,
                 "Cadastrando item...");
         apiService.criarItem(novoItem)
                 .thenAccept(itemCriado -> Platform.runLater(() -> {
+                    principalController.finalizarRequisicao();
                     listaItens.add(0, itemCriado);
                     principalController.exibirCarregamento(false, null);
                     principalController.exibirSucesso(
@@ -145,6 +254,7 @@ public class FormularioController {
                 .exceptionally(ex -> {
                     principalController.registrarErroConsole("Falha ao cadastrar item no Supabase", ex);
                     Platform.runLater(() -> {
+                        principalController.finalizarRequisicao();
                         principalController.exibirCarregamento(false, null);
                         principalController.exibirErro(
                                 "Falha ao cadastrar item. Consulte o console para detalhes.",
@@ -155,10 +265,15 @@ public class FormularioController {
     }
 
     private void enviarAtualizacao(ItemEstoque item) {
+        if (principalController.isRequisicaoEmAndamento()) {
+            return;
+        }
+        principalController.iniciarRequisicao();
         principalController.exibirCarregamento(true,
                 "Salvando alterações...");
         apiService.atualizarItem(item)
                 .thenAccept(itemAtualizado -> Platform.runLater(() -> {
+                    principalController.finalizarRequisicao();
                     itemEmEdicao.setNome(itemAtualizado.getNome());
                     itemEmEdicao.setSku(itemAtualizado.getSku());
                     itemEmEdicao.setCategoria(itemAtualizado.getCategoria());
@@ -173,6 +288,7 @@ public class FormularioController {
                 .exceptionally(ex -> {
                     principalController.registrarErroConsole("Falha ao atualizar item no Supabase", ex);
                     Platform.runLater(() -> {
+                        principalController.finalizarRequisicao();
                         principalController.exibirCarregamento(false, null);
                         principalController.exibirErro(
                                 "Falha ao atualizar item. Consulte o console para detalhes.",
@@ -188,27 +304,52 @@ public class FormularioController {
     }
 
     private void limparErrosVisuais() {
-        ocultarErro(campoNome, erroNome);
-        ocultarErro(campoSku, erroSku);
-        ocultarErro(campoCategoria, erroCategoria);
-        ocultarErro(campoQuantidade, erroQuantidade);
-        ocultarErro(campoEstoqueMinimo, erroEstoqueMinimo);
-        ocultarErro(campoPreco, erroPreco);
+        for (CampoValidavel campo : camposValidaveis) {
+            ocultarErro(campo.controle(), campo.rotuloErro());
+        }
     }
 
     private void ocultarErro(Control campo, Label rotuloErro) {
         campo.getStyleClass().remove("campo-invalido");
+        rotuloErro.setText("");
         rotuloErro.setVisible(false);
         rotuloErro.setManaged(false);
     }
 
     private void exibirErrosNosCampos(Map<String, String> erros) {
-        if (erros.containsKey("nome")) marcarErro(campoNome, erroNome, erros.get("nome"));
-        if (erros.containsKey("sku")) marcarErro(campoSku, erroSku, erros.get("sku"));
-        if (erros.containsKey("categoria")) marcarErro(campoCategoria, erroCategoria, erros.get("categoria"));
-        if (erros.containsKey("quantidade")) marcarErro(campoQuantidade, erroQuantidade, erros.get("quantidade"));
-        if (erros.containsKey("estoqueMinimo")) marcarErro(campoEstoqueMinimo, erroEstoqueMinimo, erros.get("estoqueMinimo"));
-        if (erros.containsKey("preco")) marcarErro(campoPreco, erroPreco, erros.get("preco"));
+        for (CampoValidavel campo : camposValidaveis) {
+            String mensagem = erros.get(campo.chave());
+            if (mensagem != null) {
+                marcarErro(campo.controle(), campo.rotuloErro(), mensagem);
+            }
+        }
+    }
+
+    private void focarPrimeiroCampoComErro(Map<String, String> erros) {
+        for (CampoValidavel campo : camposValidaveis) {
+            if (erros.containsKey(campo.chave())) {
+                Platform.runLater(() -> {
+                    campo.controle().requestFocus();
+                    garantirVisivel(campo.controle());
+                });
+                return;
+            }
+        }
+    }
+
+    private void garantirVisivel(Control campo) {
+        if (scrollFormulario == null || scrollFormulario.getContent() == null) {
+            return;
+        }
+        Bounds boundsConteudo = scrollFormulario.getContent().getBoundsInLocal();
+        Bounds boundsCampo = campo.localToScene(campo.getBoundsInLocal());
+        Bounds boundsScroll = scrollFormulario.getContent().localToScene(boundsConteudo);
+        double alturaDisponivel = boundsConteudo.getHeight() - scrollFormulario.getViewportBounds().getHeight();
+        if (alturaDisponivel > 0 && boundsCampo != null && boundsScroll != null) {
+            double yRelativo = boundsCampo.getMinY() - boundsScroll.getMinY() - 24;
+            double vValue = Math.max(0.0, Math.min(1.0, yRelativo / alturaDisponivel));
+            scrollFormulario.setVvalue(vValue);
+        }
     }
 
     private void marcarErro(Control campo, Label rotuloErro, String mensagem) {

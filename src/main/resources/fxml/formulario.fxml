@@ -4,7 +4,8 @@
 <?import javafx.scene.layout.*?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<ScrollPane xmlns="http://javafx.com/javafx/21"
+<ScrollPane fx:id="scrollFormulario"
+            xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="br.com.estoque.controller.FormularioController"
             fitToWidth="true" styleClass="form-scroll">
@@ -21,40 +22,49 @@
                 <VBox spacing="6">
                     <Label fx:id="labelNome" text="Nome do material *" styleClass="rotulo-campo"/>
                     <TextField fx:id="campoNome" promptText="Ex.: Fio de algodão 500 m"/>
-                    <Label fx:id="erroNome" styleClass="mensagem-erro" visible="false" managed="false"/>
+                    <Label fx:id="erroNome" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
                 </VBox>
 
-                <HBox spacing="16">
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                <GridPane hgap="16">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <VBox spacing="6" GridPane.columnIndex="0" GridPane.valignment="TOP">
                         <Label fx:id="labelSku" text="Código SKU *" styleClass="rotulo-campo"/>
                         <TextField fx:id="campoSku" promptText="Ex.: MAT-001"/>
-                        <Label fx:id="erroSku" styleClass="mensagem-erro" visible="false" managed="false"/>
+                        <Label fx:id="erroSku" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
                     </VBox>
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <VBox spacing="6" GridPane.columnIndex="1" GridPane.valignment="TOP">
                         <Label fx:id="labelCategoria" text="Categoria *" styleClass="rotulo-campo"/>
                         <ComboBox fx:id="campoCategoria" promptText="Selecione uma categoria"
                                   maxWidth="Infinity"/>
-                        <Label fx:id="erroCategoria" styleClass="mensagem-erro" visible="false" managed="false"/>
+                        <Label fx:id="erroCategoria" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
                     </VBox>
-                </HBox>
+                </GridPane>
 
-                <HBox spacing="16">
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                <GridPane hgap="16">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33.333333" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="33.333333" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="33.333334" hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <VBox spacing="6" GridPane.columnIndex="0" GridPane.valignment="TOP">
                         <Label fx:id="labelQuantidade" text="Quantidade atual *" styleClass="rotulo-campo"/>
                         <TextField fx:id="campoQuantidade" promptText="Ex.: 25"/>
-                        <Label fx:id="erroQuantidade" styleClass="mensagem-erro" visible="false" managed="false"/>
+                        <Label fx:id="erroQuantidade" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
                     </VBox>
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <VBox spacing="6" GridPane.columnIndex="1" GridPane.valignment="TOP">
                         <Label fx:id="labelMinimo" text="Estoque mínimo *" styleClass="rotulo-campo"/>
                         <TextField fx:id="campoEstoqueMinimo" promptText="Ex.: 10"/>
-                        <Label fx:id="erroEstoqueMinimo" styleClass="mensagem-erro" visible="false" managed="false"/>
+                        <Label fx:id="erroEstoqueMinimo" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
                     </VBox>
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <VBox spacing="6" GridPane.columnIndex="2" GridPane.valignment="TOP">
                         <Label fx:id="labelPreco" text="Preço unitário (R$) *" styleClass="rotulo-campo"/>
                         <TextField fx:id="campoPreco" promptText="Ex.: 19,90"/>
-                        <Label fx:id="erroPreco" styleClass="mensagem-erro" visible="false" managed="false"/>
+                        <Label fx:id="erroPreco" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
                     </VBox>
-                </HBox>
+                </GridPane>
 
                 <HBox spacing="12" alignment="CENTER_RIGHT" styleClass="acoes-formulario">
                     <Button fx:id="btnCancelar" text="Cancelar" onAction="#cancelar"

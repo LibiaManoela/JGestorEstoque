@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Interface da Tela 4 (Cadastro e gerenciamento de usuários responsáveis). -->
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.estoque.controller.UsuariosController"
+      styleClass="painel-tela" spacing="18">
+
+    <HBox alignment="CENTER_LEFT">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label fx:id="tituloUsuarios" text="Usuários responsáveis" styleClass="titulo-pagina"/>
+            <Label fx:id="subtituloUsuarios"
+                   text="Cadastre e gerencie os responsáveis associados aos registros de estoque."
+                   styleClass="subtitulo-pagina"/>
+        </VBox>
+
+        <Button fx:id="botaoExcluirUsuario" text="Excluir usuário" onAction="#excluirSelecionado"
+                styleClass="botao-perigo" disable="true">
+            <graphic>
+                <FontIcon iconLiteral="fth-trash-2" iconSize="15" iconColor="#FFFFFF"/>
+            </graphic>
+        </Button>
+    </HBox>
+
+    <VBox styleClass="cartao" spacing="14">
+        <GridPane hgap="16">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="55" hgrow="ALWAYS"/>
+                <ColumnConstraints percentWidth="45" hgrow="ALWAYS"/>
+            </columnConstraints>
+            <VBox spacing="6" GridPane.columnIndex="0" GridPane.valignment="TOP">
+                <Label text="Nome completo *" styleClass="rotulo-campo"/>
+                <TextField fx:id="campoNomeUsuario" promptText="Ex.: Maria Silva"/>
+                <Label fx:id="erroNomeUsuario" styleClass="mensagem-erro" wrapText="true"
+                       maxWidth="Infinity" visible="false" managed="false"/>
+            </VBox>
+            <VBox spacing="6" GridPane.columnIndex="1" GridPane.valignment="TOP">
+                <Label text="Cargo / Setor (opcional)" styleClass="rotulo-campo"/>
+                <TextField fx:id="campoCargoUsuario" promptText="Ex.: Almoxarifado"/>
+            </VBox>
+        </GridPane>
+
+        <HBox alignment="CENTER_RIGHT">
+            <Button fx:id="botaoAdicionarUsuario" text="Adicionar usuário"
+                    onAction="#adicionarUsuario" styleClass="botao-primario">
+                <graphic>
+                    <FontIcon iconLiteral="fth-user-plus" iconSize="15" iconColor="#FFFFFF"/>
+                </graphic>
+            </Button>
+        </HBox>
+    </VBox>
+
+    <TableView fx:id="tabelaUsuarios" VBox.vgrow="ALWAYS">
+        <placeholder>
+            <Label text="Nenhum usuário cadastrado." styleClass="texto-vazio"/>
+        </placeholder>
+        <columns>
+            <TableColumn fx:id="colId" text="ID" prefWidth="90"/>
+            <TableColumn fx:id="colNome" text="Nome" prefWidth="340"/>
+            <TableColumn fx:id="colCargo" text="Cargo / Setor" prefWidth="260"/>
+        </columns>
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+    </TableView>
+
+</VBox>

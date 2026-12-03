@@ -34,6 +34,12 @@
                 </graphic>
             </Button>
 
+            <Button fx:id="btnMenuUsuarios" text="Usuários" onAction="#abrirUsuarios" styleClass="botao-menu">
+                <graphic>
+                    <FontIcon iconLiteral="fth-users" iconSize="16" iconColor="#ECFDF5"/>
+                </graphic>
+            </Button>
+
             <Region VBox.vgrow="ALWAYS"/>
 
             <Button fx:id="botaoTema" text="Modo escuro" onAction="#alternarTema" styleClass="botao-menu">

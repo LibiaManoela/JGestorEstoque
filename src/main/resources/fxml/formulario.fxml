@@ -19,11 +19,27 @@
             </VBox>
 
             <VBox styleClass="cartao" spacing="18" maxWidth="760">
-                <VBox spacing="6">
-                    <Label fx:id="labelNome" text="Nome do material *" styleClass="rotulo-campo"/>
-                    <TextField fx:id="campoNome" promptText="Ex.: Fio de algodão 500 m"/>
-                    <Label fx:id="erroNome" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
-                </VBox>
+                <GridPane hgap="16">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="60" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="40" hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <VBox spacing="6" GridPane.columnIndex="0" GridPane.valignment="TOP">
+                        <Label fx:id="labelNome" text="Nome do material *" styleClass="rotulo-campo"/>
+                        <TextField fx:id="campoNome" promptText="Ex.: Fio de algodão 500 m"/>
+                        <Label fx:id="erroNome" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
+                    </VBox>
+                    <VBox spacing="6" GridPane.columnIndex="1" GridPane.valignment="TOP">
+                        <Label fx:id="labelResponsavel" text="Usuário responsável *" styleClass="rotulo-campo"/>
+                        <ComboBox fx:id="campoResponsavel" promptText="Selecione o responsável"
+                                  maxWidth="Infinity"/>
+                        <Label fx:id="dicaResponsavel"
+                               text="Nenhum usuário cadastrado. Acesse a aba Usuários para criar um novo usuário."
+                               styleClass="subtitulo-pagina" wrapText="true" maxWidth="Infinity"
+                               visible="false" managed="false"/>
+                        <Label fx:id="erroResponsavel" styleClass="mensagem-erro" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
+                    </VBox>
+                </GridPane>
 
                 <GridPane hgap="16">
                     <columnConstraints>

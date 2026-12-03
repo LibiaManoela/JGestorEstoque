@@ -3,6 +3,7 @@ package br.com.estoque.controller;
 import br.com.estoque.model.ItemEstoque;
 import br.com.estoque.service.EstoqueApiService;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
@@ -26,6 +27,7 @@ public class ReposicaoController {
     @FXML private TableView<ItemEstoque> tabelaCriticos;
     @FXML private TableColumn<ItemEstoque, String> colSku;
     @FXML private TableColumn<ItemEstoque, String> colNome;
+    @FXML private TableColumn<ItemEstoque, String> colResponsavel;
     @FXML private TableColumn<ItemEstoque, Integer> colQuantidade;
     @FXML private TableColumn<ItemEstoque, Integer> colMinimo;
 
@@ -37,6 +39,9 @@ public class ReposicaoController {
     public void initialize() {
         colSku.setCellValueFactory(new PropertyValueFactory<>("sku"));
         colNome.setCellValueFactory(new PropertyValueFactory<>("nome"));
+        colResponsavel.setCellValueFactory(cell ->
+                new SimpleStringProperty(cell.getValue().getNomeResponsavel())
+        );
         colQuantidade.setCellValueFactory(new PropertyValueFactory<>("quantidade"));
         colMinimo.setCellValueFactory(new PropertyValueFactory<>("estoqueMinimo"));
 

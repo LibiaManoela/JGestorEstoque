@@ -31,11 +31,23 @@ public class ItemEstoque {
     @JsonProperty("preco_unitario")
     private Double precoUnitario;
 
+    @JsonProperty("usuario_id")
+    private Integer usuarioId;
+
+    @JsonProperty("usuarios")
+    private Usuario usuario;
+
     public ItemEstoque() {
     }
 
     public ItemEstoque(Integer id, String nome, String sku, String categoria,
                        Integer quantidade, Integer estoqueMinimo, Double precoUnitario) {
+        this(id, nome, sku, categoria, quantidade, estoqueMinimo, precoUnitario, null, null);
+    }
+
+    public ItemEstoque(Integer id, String nome, String sku, String categoria,
+                       Integer quantidade, Integer estoqueMinimo, Double precoUnitario,
+                       Integer usuarioId, Usuario usuario) {
         this.id = id;
         this.nome = nome;
         this.sku = sku;
@@ -43,11 +55,21 @@ public class ItemEstoque {
         this.quantidade = quantidade;
         this.estoqueMinimo = estoqueMinimo;
         this.precoUnitario = precoUnitario;
+        this.usuarioId = usuarioId;
+        this.usuario = usuario;
     }
 
     @JsonIgnore
     public boolean isEstoqueCritico() {
         return quantidade != null && estoqueMinimo != null && quantidade <= estoqueMinimo;
+    }
+
+    @JsonIgnore
+    public String getNomeResponsavel() {
+        if (usuario != null && usuario.getNome() != null && !usuario.getNome().isBlank()) {
+            return usuario.getNome();
+        }
+        return "Não atribuído";
     }
 
     public Integer getId() { return id; }
@@ -70,5 +92,11 @@ public class ItemEstoque {
 
     public Double getPrecoUnitario() { return precoUnitario; }
     public void setPrecoUnitario(Double precoUnitario) { this.precoUnitario = precoUnitario; }
+
+    public Integer getUsuarioId() { return usuarioId; }
+    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+
+    public Usuario getUsuario() { return usuario; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
 }

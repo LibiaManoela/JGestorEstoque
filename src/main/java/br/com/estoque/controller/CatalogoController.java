@@ -45,6 +45,7 @@ public class CatalogoController {
     @FXML private TableColumn<ItemEstoque, String> colSku;
     @FXML private TableColumn<ItemEstoque, String> colNome;
     @FXML private TableColumn<ItemEstoque, String> colCategoria;
+    @FXML private TableColumn<ItemEstoque, String> colResponsavel;
     @FXML private TableColumn<ItemEstoque, Integer> colQuantidade;
     @FXML private TableColumn<ItemEstoque, Integer> colMinimo;
     @FXML private TableColumn<ItemEstoque, String> colPreco;
@@ -59,6 +60,9 @@ public class CatalogoController {
         colSku.setCellValueFactory(new PropertyValueFactory<>("sku"));
         colNome.setCellValueFactory(new PropertyValueFactory<>("nome"));
         colCategoria.setCellValueFactory(new PropertyValueFactory<>("categoria"));
+        colResponsavel.setCellValueFactory(cell ->
+                new SimpleStringProperty(cell.getValue().getNomeResponsavel())
+        );
         colQuantidade.setCellValueFactory(new PropertyValueFactory<>("quantidade"));
         colMinimo.setCellValueFactory(new PropertyValueFactory<>("estoqueMinimo"));
 
@@ -138,7 +142,8 @@ public class CatalogoController {
                     || (item.getNome() != null
                     && item.getNome().toLowerCase(Locale.ROOT).contains(termo))
                     || (item.getSku() != null
-                    && item.getSku().toLowerCase(Locale.ROOT).contains(termo));
+                    && item.getSku().toLowerCase(Locale.ROOT).contains(termo))
+                    || item.getNomeResponsavel().toLowerCase(Locale.ROOT).contains(termo);
 
             boolean bateCategoria = categoriaSelecionada == null
                     || categoriaSelecionada.equals(todasLabel)

@@ -1,5 +1,7 @@
 package br.com.estoque.validation;
 
+import br.com.estoque.model.Usuario;
+
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -74,6 +76,27 @@ public class ValidadorEstoque {
     public static String validarCategoria(String categoria) {
         if (categoria == null || categoria.trim().isEmpty()) {
             return "Selecione uma categoria na lista.";
+        }
+        return null;
+    }
+
+    public static String validarResponsavel(Usuario responsavel) {
+        if (responsavel == null || responsavel.getId() == null) {
+            return "Selecione um usuário responsável.";
+        }
+        return null;
+    }
+
+    public static String validarNomeUsuario(String nome) {
+        String valor = nome == null ? "" : nome.trim();
+        if (valor.isEmpty()) {
+            return "Informe o nome do usuário.";
+        }
+        if (valor.length() < 2) {
+            return "Digite pelo menos 2 caracteres (atual: " + valor.length() + ").";
+        }
+        if (valor.length() > 80) {
+            return "Use no máximo 80 caracteres (atual: " + valor.length() + ").";
         }
         return null;
     }

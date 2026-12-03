@@ -1,6 +1,7 @@
 package br.com.estoque.controller;
 
 import br.com.estoque.model.ItemEstoque;
+import br.com.estoque.model.Usuario;
 import br.com.estoque.service.EstoqueApiService;
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
@@ -24,6 +25,8 @@ import javafx.scene.layout.StackPane;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import javafx.util.Duration;
@@ -35,6 +38,7 @@ public class PrincipalController {
     @FXML private Button btnMenuCatalogo;
     @FXML private Button btnMenuNovo;
     @FXML private Button btnMenuReposicao;
+    @FXML private Button btnMenuUsuarios;
     @FXML private Button btnMenuSincronizar;
     @FXML private ToggleButton botaoSimularFalha;
     @FXML private Button botaoTema;
@@ -52,6 +56,7 @@ public class PrincipalController {
 
     private final EstoqueApiService apiService = new EstoqueApiService();
     private final ObservableList<ItemEstoque> listaItens = FXCollections.observableArrayList();
+    private final ObservableList<Usuario> listaUsuarios = FXCollections.observableArrayList();
     private final ReadOnlyBooleanWrapper requisicaoEmAndamento = new ReadOnlyBooleanWrapper(false);
     private int requisicoesAtivas;
 
@@ -111,15 +116,19 @@ public class PrincipalController {
         }
         iniciarRequisicao();
         exibirCarregamento(true, "Carregando itens do estoque...");
-        apiService.listarItens()
-                .thenAccept(itens -> Platform.runLater(() -> {
+        CompletableFuture<List<ItemEstoque>> itensFuture = apiService.listarItens();
+        CompletableFuture<List<Usuario>> usuariosFuture = apiService.listarUsuarios();
+
+        CompletableFuture.allOf(itensFuture, usuariosFuture)
+                .thenAccept(v -> Platform.runLater(() -> {
                     finalizarRequisicao();
-                    listaItens.setAll(itens);
+                    listaUsuarios.setAll(usuariosFuture.join());
+                    listaItens.setAll(itensFuture.join());
                     exibirCarregamento(false, null);
                     exibirSucesso("Estoque sincronizado com sucesso.");
                 }))
                 .exceptionally(ex -> {
-                    registrarErroConsole("Falha ao carregar o catálogo do Supabase", ex);
+                    registrarErroConsole("Falha ao carregar os dados do Supabase", ex);
                     Platform.runLater(() -> {
                         finalizarRequisicao();
                         exibirCarregamento(false, null);
@@ -145,7 +154,7 @@ public class PrincipalController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/formulario.fxml"));
             Parent tela = loader.load();
             FormularioController controller = loader.getController();
-            controller.inicializarContexto(this, apiService, listaItens, itemParaEditar);
+            controller.inicializarContexto(this, apiService, listaItens, listaUsuarios, itemParaEditar);
             areaConteudo.getChildren().setAll(tela);
         } catch (IOException e) {
             e.printStackTrace();
@@ -158,6 +167,11 @@ public class PrincipalController {
         carregarTela("/fxml/reposicao.fxml");
     }
 
+    @FXML
+    public void abrirUsuarios() {
+        carregarTela("/fxml/usuarios.fxml");
+    }
+
     private void carregarTela(String caminhoFxml) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(caminhoFxml));
@@ -168,6 +182,8 @@ public class PrincipalController {
                 catalogo.inicializarContexto(this, apiService, listaItens);
             } else if (controller instanceof ReposicaoController reposicao) {
                 reposicao.inicializarContexto(this, apiService, listaItens);
+            } else if (controller instanceof UsuariosController usuarios) {
+                usuarios.inicializarContexto(this, apiService, listaUsuarios, listaItens);
             }
 
             areaConteudo.getChildren().setAll(tela);

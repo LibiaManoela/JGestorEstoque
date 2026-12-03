@@ -3,6 +3,7 @@ package br.com.estoque.controller;
 import br.com.estoque.model.ItemEstoque;
 import br.com.estoque.model.Usuario;
 import br.com.estoque.service.EstoqueApiService;
+import br.com.estoque.util.FormatadorData;
 import br.com.estoque.validation.ValidadorEstoque;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -264,9 +265,9 @@ public class UsuarioPerfilController {
         labelId.setText(String.valueOf(usuario.getId()));
         labelRegistros.setText(valorOuTraco(usuario.getTotalRegistrosCriados()));
         labelMovimentacoes.setText(valorOuTraco(usuario.getTotalMovimentacoes()));
-        labelUltimoAcesso.setText(valorOuTraco(usuario.getUltimoAcessoEm()));
-        labelCriadoEm.setText(valorOuTraco(usuario.getCriadoEm()));
-        labelAtualizadoEm.setText(valorOuTraco(usuario.getAtualizadoEm()));
+        labelUltimoAcesso.setText(FormatadorData.formatar(usuario.getUltimoAcessoEm()));
+        labelCriadoEm.setText(FormatadorData.formatar(usuario.getCriadoEm()));
+        labelAtualizadoEm.setText(FormatadorData.formatar(usuario.getAtualizadoEm()));
         erroUsuario.setText("");
         atualizarBadgeAvatar();
     }

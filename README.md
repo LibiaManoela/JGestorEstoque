@@ -91,7 +91,8 @@ níveis de permissão aceitos: `OPERADOR`, `ESTOQUISTA`, `SUPERVISOR` e `ADMIN`.
 pela flag `ativo`, preservando o histórico e os vínculos dos itens.
 Execute, em ordem, `001_usuarios_responsavel.sql`, `002_equipe_usuario_enum.sql`,
 `003_usuarios_perfil_completo.sql`, `004_movimentacoes_estoque.sql`,
-`005_historico_movimentacoes.sql` e `006_login_demonstracao_e_operador.sql`
+`005_historico_movimentacoes.sql`, `006_login_demonstracao_e_operador.sql` e
+`007_historico_item_snapshot.sql`
 para criar/atualizar as tabelas, seus valores e políticas.
 O banco atualiza `atualizado_em` e os contadores por meio de triggers para itens vinculados a um usuário.
 O campo `ultimo_acesso_em` é atualizado no login demonstrativo; as flags de permissão são
@@ -105,6 +106,10 @@ Se já executou o SQL de criação de `tipo_movimentacao_estoque` e `movimentaco
 A migração `005_historico_movimentacoes.sql` cria
 triggers que registram automaticamente criação, ajuste de quantidade, reposição e exclusão de itens. Os
 registros antigos não são reconstruídos retroativamente: o histórico começa quando os triggers são instalados.
+A migração `007_historico_item_snapshot.sql` salva o nome e o SKU diretamente em cada nova movimentação,
+para que permaneçam visíveis mesmo após a exclusão do item. Ela recupera os dados de itens ainda cadastrados e,
+nas exclusões antigas, tenta recuperá-los do motivo registrado. Movimentações antigas de itens já excluídos
+podem não ter esses dados recuperáveis.
 O menu **Movimentações** consulta o histórico existente e filtra os resultados localmente. O login demonstrativo
 identifica o operador na interface e nas novas movimentações, mas não autentica as demais chamadas nem impede
 que alguém com acesso à chave pública chame a API diretamente. Não use esse fluxo como controle de acesso em produção.
@@ -178,6 +183,8 @@ src/main/
 │   │   └── MovimentacaoEstoque.java # Registro histórico de alterações do estoque
 │   ├── service/
 │   │   └── EstoqueApiService.java   # Chamadas Supabase assíncronas para itens, usuários e histórico
+│   ├── util/
+│   │   └── FormatadorData.java       # Formatação e conversão de datas para exibição e filtros
 │   └── validation/
 │       └── ValidadorEstoque.java    # Regras de negócio, interpretação de preços e validação desacopladas da interface
 └── resources/
@@ -191,7 +198,8 @@ supabase/
     ├── 003_usuarios_perfil_completo.sql # Perfil, restrições e auditoria de usuários
     ├── 004_movimentacoes_estoque.sql # Tabela e enum do histórico de movimentações
     ├── 005_historico_movimentacoes.sql # Triggers para registrar operações de estoque
-    └── 006_login_demonstracao_e_operador.sql # Login de demonstração e operador no histórico
+    ├── 006_login_demonstracao_e_operador.sql # Login de demonstração e operador no histórico
+    └── 007_historico_item_snapshot.sql # Preserva nome e SKU no histórico após exclusão
 ```
 
 ## Melhorias de interface e usabilidade
@@ -201,7 +209,7 @@ supabase/
 - Ícone próprio da aplicação na janela e na barra de tarefas.
 - Alternância de tema claro/escuro no menu lateral (com contraste corrigido no cabeçalho das tabelas e destaque de erros no tema escuro); preferência armazenada localmente via Java Preferences.
 - Tela de usuários com filtros e uma tela de perfil separada, com visualização e edição dos dados do colaborador.
-- Histórico de movimentações filtrável por texto, tipo, usuário e período, incluindo quantidade anterior e nova; triggers guardam criação, ajustes, reposições e exclusões.
+- Histórico de movimentações filtrável por texto, tipo, usuário e período, incluindo quantidade anterior e nova; nome e SKU são preservados mesmo após exclusões, e as datas são exibidas em `dd/MM/yyyy HH:mm`.
 - Validação amigável no formulário: limpeza imediata do erro ao editar, validação por campo ao sair do foco, normalização automática de SKU, aceitação de preços com `R$` e separador de milhar e foco/rolagem automática para o primeiro campo inválido. O cadastro não exige um usuário responsável pelo item.
 - Bloqueio automático dos botões que disparam requisições enquanto há uma operação de rede em andamento, evitando envios duplicados.
 - Confirmação de exclusão de item com nome, SKU, Cancelar e Excluir.

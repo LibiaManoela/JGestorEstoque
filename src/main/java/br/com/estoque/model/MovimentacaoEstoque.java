@@ -12,6 +12,10 @@ public class MovimentacaoEstoque {
     private Long id;
     @JsonProperty("item_id")
     private Long itemId;
+    @JsonProperty("item_nome")
+    private String itemNome;
+    @JsonProperty("item_sku")
+    private String itemSku;
     @JsonProperty("usuario_id")
     private Long usuarioId;
     @JsonProperty("operador_id")
@@ -39,6 +43,8 @@ public class MovimentacaoEstoque {
 
     public Long getId() { return id; }
     public Long getItemId() { return itemId; }
+    public String getItemNome() { return itemNome; }
+    public String getItemSku() { return itemSku; }
     public Long getUsuarioId() { return usuarioId; }
     public Long getOperadorId() { return operadorId; }
     public String getTipoMovimentacao() { return tipoMovimentacao; }

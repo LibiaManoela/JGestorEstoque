@@ -3,6 +3,7 @@ package br.com.estoque.controller;
 import br.com.estoque.model.MovimentacaoEstoque;
 import br.com.estoque.model.Usuario;
 import br.com.estoque.service.EstoqueApiService;
+import br.com.estoque.util.FormatadorData;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -16,11 +17,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.util.StringConverter;
 
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public class MovimentacoesController {
@@ -56,12 +56,12 @@ public class MovimentacoesController {
     public void initialize() {
         filtroTipo.getItems().setAll("Todos os tipos", "CRIACAO", "ENTRADA", "REPOSICAO", "SAIDA", "AJUSTE");
         filtroTipo.setValue("Todos os tipos");
+        configurarFormatoData(filtroDataInicio);
+        configurarFormatoData(filtroDataFim);
         colId.setCellValueFactory(m -> new javafx.beans.property.SimpleObjectProperty<>(m.getValue().getId()));
-        colData.setCellValueFactory(m -> texto(m.getValue().getCriadoEm()));
-        colItem.setCellValueFactory(m -> texto(
-                m.getValue().getItem() == null ? null : m.getValue().getItem().getNome()));
-        colSku.setCellValueFactory(m -> texto(
-                m.getValue().getItem() == null ? null : m.getValue().getItem().getSku()));
+        colData.setCellValueFactory(m -> texto(FormatadorData.formatar(m.getValue().getCriadoEm())));
+        colItem.setCellValueFactory(m -> texto(nomeItem(m.getValue())));
+        colSku.setCellValueFactory(m -> texto(skuItem(m.getValue())));
         colTipo.setCellValueFactory(m -> texto(m.getValue().getTipoMovimentacao()));
         colDelta.setCellValueFactory(m -> {
             Integer delta = m.getValue().getQuantidadeDelta();
@@ -158,8 +158,8 @@ public class MovimentacoesController {
         LocalDate fim = filtroDataFim.getValue();
 
         movimentacoesFiltradas.setPredicate(movimento -> {
-            String nomeItem = movimento.getItem() == null ? null : movimento.getItem().getNome();
-            String sku = movimento.getItem() == null ? null : movimento.getItem().getSku();
+            String nomeItem = nomeItem(movimento);
+            String sku = skuItem(movimento);
             Usuario responsavel = movimento.getUsuario();
             Usuario operador = movimento.getOperador();
             boolean correspondeBusca = termo.isEmpty()
@@ -175,7 +175,7 @@ public class MovimentacoesController {
                     || tipo.equals(movimento.getTipoMovimentacao());
             boolean correspondeUsuario = usuarioSelecionado == null
                     || usuarioSelecionado.getId().equals(movimento.getOperadorId());
-            LocalDate data = dataLocal(movimento.getCriadoEm());
+            LocalDate data = FormatadorData.paraDataLocal(movimento.getCriadoEm());
             boolean correspondeInicio = inicio == null || (data != null && !data.isBefore(inicio));
             boolean correspondeFim = fim == null || (data != null && !data.isAfter(fim));
             return correspondeBusca && correspondeTipo && correspondeUsuario
@@ -186,19 +186,33 @@ public class MovimentacoesController {
         }
     }
 
-    private static LocalDate dataLocal(String valor) {
-        if (valor == null || valor.isBlank()) {
-            return null;
-        }
-        try {
-            return OffsetDateTime.parse(valor).toLocalDate();
-        } catch (RuntimeException ignorado) {
-            try {
-                return Instant.parse(valor).atZone(ZoneId.systemDefault()).toLocalDate();
-            } catch (RuntimeException tambemIgnorado) {
-                return null;
+    private static void configurarFormatoData(DatePicker seletor) {
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        seletor.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(LocalDate data) {
+                return data == null ? "" : formato.format(data);
             }
+
+            @Override
+            public LocalDate fromString(String texto) {
+                return texto == null || texto.isBlank() ? null : LocalDate.parse(texto, formato);
+            }
+        });
+    }
+
+    private static String nomeItem(MovimentacaoEstoque movimento) {
+        if (movimento.getItemNome() != null && !movimento.getItemNome().isBlank()) {
+            return movimento.getItemNome();
         }
+        return movimento.getItem() == null ? null : movimento.getItem().getNome();
+    }
+
+    private static String skuItem(MovimentacaoEstoque movimento) {
+        if (movimento.getItemSku() != null && !movimento.getItemSku().isBlank()) {
+            return movimento.getItemSku();
+        }
+        return movimento.getItem() == null ? null : movimento.getItem().getSku();
     }
 
     private static boolean contem(String valor, String termo) {

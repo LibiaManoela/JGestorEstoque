@@ -1,0 +1,5 @@
+# Copy this file next to GestorEstoque.exe as config.properties.
+SUPABASE_URL=https://SEU_PROJECT_REF.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_sua_chave_publica
+SUPABASE_TABLE=itens_estoque
+SUPABASE_USERS_TABLE=usuarios

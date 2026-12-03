@@ -41,3 +41,5 @@ config.properties
 
 ### Mac OS ###
 .DS_Store
+/dependency-reduced-pom.xml
+/jpackage-input/JGestorEstoque-1.0-SNAPSHOT.jar

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.estoque.controller.UsuarioPerfilController"
+      styleClass="painel-tela" spacing="14">
+
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Button fx:id="botaoVoltar" text="Voltar à lista" onAction="#voltar" styleClass="botao-secundario">
+            <graphic>
+                <FontIcon iconLiteral="fth-arrow-left" iconSize="15"/>
+            </graphic>
+        </Button>
+        <Label fx:id="tituloPerfil" text="Perfil do usuário" styleClass="titulo-pagina"
+               HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botaoEditar" text="Editar perfil" onAction="#editar" styleClass="botao-secundario">
+            <graphic>
+                <FontIcon iconLiteral="fth-edit-2" iconSize="15"/>
+            </graphic>
+        </Button>
+    </HBox>
+
+    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox styleClass="cartao" spacing="16">
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <Label fx:id="badgeAvatar" text="US"
+                           style="-fx-background-color: #1B4332; -fx-background-radius: 26; -fx-min-width: 52; -fx-min-height: 52; -fx-pref-width: 52; -fx-pref-height: 52; -fx-alignment: center; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+                    <VBox spacing="4">
+                        <Label text="Perfil do colaborador" styleClass="rotulo-campo"/>
+                        <Label text="Iniciais e cor são usadas no avatar, sem upload de imagem."
+                               styleClass="subtitulo-pagina"/>
+                    </VBox>
+                </HBox>
+
+                <GridPane hgap="12" vgap="5">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="34" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="33" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="33" hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <Label text="Nome completo *" styleClass="rotulo-campo" GridPane.rowIndex="0"/>
+                    <Label text="Cargo" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label text="Matrícula / código" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <TextField fx:id="campoNomeUsuario" GridPane.rowIndex="1"/>
+                    <TextField fx:id="campoCargoUsuario" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <TextField fx:id="campoMatricula" promptText="Ex.: COL-042"
+                               GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+
+                    <Label text="Equipe / setor" styleClass="rotulo-campo" GridPane.rowIndex="2"/>
+                    <Label text="Turno" styleClass="rotulo-campo" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label text="Nível de permissão" styleClass="rotulo-campo" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <ComboBox fx:id="campoEquipe" maxWidth="Infinity" GridPane.rowIndex="3"/>
+                    <ComboBox fx:id="campoTurno" maxWidth="Infinity" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    <ComboBox fx:id="campoNivelPermissao" maxWidth="Infinity" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+
+                    <Label text="Cor do avatar" styleClass="rotulo-campo" GridPane.rowIndex="4"/>
+                    <Label text="Idioma preferido" styleClass="rotulo-campo" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    <Label text="Tema preferido" styleClass="rotulo-campo" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+                    <TextField fx:id="campoAvatarCor" promptText="#1B4332" GridPane.rowIndex="5"/>
+                    <ComboBox fx:id="campoIdioma" maxWidth="Infinity" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    <ComboBox fx:id="campoTema" maxWidth="Infinity" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+
+                    <HBox spacing="18" GridPane.rowIndex="6" GridPane.columnSpan="3">
+                        <CheckBox fx:id="campoPodeExcluir" text="Pode excluir itens"/>
+                        <CheckBox fx:id="campoPodeAprovar" text="Pode aprovar reposição"/>
+                        <CheckBox fx:id="campoAtivo" text="Conta ativa"/>
+                    </HBox>
+
+                    <Label text="Observações internas" styleClass="rotulo-campo"
+                           GridPane.rowIndex="7" GridPane.columnSpan="3"/>
+                    <TextArea fx:id="campoObservacoes" prefRowCount="3" wrapText="true"
+                              GridPane.rowIndex="8" GridPane.columnSpan="3"/>
+                </GridPane>
+
+                <Label fx:id="erroUsuario" styleClass="mensagem-erro" wrapText="true"/>
+
+                <VBox spacing="7">
+                    <Label text="Atividade e auditoria" styleClass="rotulo-campo"/>
+                    <GridPane hgap="12" vgap="8">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="16"/>
+                            <ColumnConstraints percentWidth="17"/>
+                            <ColumnConstraints percentWidth="17"/>
+                            <ColumnConstraints percentWidth="17"/>
+                            <ColumnConstraints percentWidth="17"/>
+                            <ColumnConstraints percentWidth="16"/>
+                        </columnConstraints>
+                        <Label text="ID" styleClass="rotulo-campo" GridPane.rowIndex="0"/>
+                        <Label text="Registros criados" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                        <Label text="Movimentações" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                        <Label text="Último acesso" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+                        <Label text="Criado em" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="4"/>
+                        <Label text="Atualizado em" styleClass="rotulo-campo" GridPane.rowIndex="0" GridPane.columnIndex="5"/>
+                        <Label fx:id="labelId" GridPane.rowIndex="1"/>
+                        <Label fx:id="labelRegistros" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                        <Label fx:id="labelMovimentacoes" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                        <Label fx:id="labelUltimoAcesso" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+                        <Label fx:id="labelCriadoEm" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="4"/>
+                        <Label fx:id="labelAtualizadoEm" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="5"/>
+                    </GridPane>
+                </VBox>
+
+                <HBox alignment="CENTER_RIGHT" spacing="8">
+                    <Button fx:id="botaoCancelarEdicao" text="Descartar alterações"
+                            onAction="#cancelarEdicao" styleClass="botao-secundario"
+                            visible="false" managed="false"/>
+                    <Button fx:id="botaoSalvar" text="Salvar perfil" onAction="#salvarUsuario"
+                            styleClass="botao-primario" visible="false" managed="false">
+                        <graphic>
+                            <FontIcon iconLiteral="fth-save" iconSize="15" iconColor="#FFFFFF"/>
+                        </graphic>
+                    </Button>
+                </HBox>
+            </VBox>
+        </content>
+    </ScrollPane>
+</VBox>

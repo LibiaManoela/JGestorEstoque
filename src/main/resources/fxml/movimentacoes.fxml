@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.estoque.controller.MovimentacoesController"
+      styleClass="painel-tela" spacing="14">
+
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="Histórico de movimentações" styleClass="titulo-pagina"/>
+            <Label text="Consulte alterações de estoque, reposições, responsáveis e quantidade antes/depois."
+                   styleClass="subtitulo-pagina"/>
+        </VBox>
+        <Label fx:id="labelTotal" text="0 movimentações" styleClass="subtitulo-pagina"/>
+        <Button fx:id="botaoAtualizar" text="Atualizar" onAction="#atualizar" styleClass="botao-secundario">
+            <graphic>
+                <FontIcon iconLiteral="fth-refresh-cw" iconSize="15"/>
+            </graphic>
+        </Button>
+    </HBox>
+
+    <VBox styleClass="cartao" spacing="10">
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <TextField fx:id="campoBusca" promptText="Buscar por item, SKU, colaborador ou motivo"
+                       HBox.hgrow="ALWAYS"/>
+            <ComboBox fx:id="filtroTipo" promptText="Tipo" prefWidth="160"/>
+            <ComboBox fx:id="filtroUsuario" promptText="Todos os usuários" prefWidth="210"/>
+            <Button text="Limpar filtros" onAction="#limparFiltros" styleClass="botao-secundario"/>
+        </HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="De:" styleClass="rotulo-campo"/>
+            <DatePicker fx:id="filtroDataInicio" promptText="Data inicial"/>
+            <Label text="Até:" styleClass="rotulo-campo"/>
+            <DatePicker fx:id="filtroDataFim" promptText="Data final"/>
+        </HBox>
+    </VBox>
+
+    <TableView fx:id="tabelaMovimentacoes" VBox.vgrow="ALWAYS">
+        <placeholder>
+            <Label text="Nenhuma movimentação encontrada para os filtros atuais."
+                   styleClass="texto-vazio"/>
+        </placeholder>
+        <columns>
+            <TableColumn fx:id="colId" text="ID" prefWidth="55"/>
+            <TableColumn fx:id="colData" text="Data e hora" prefWidth="175"/>
+            <TableColumn fx:id="colItem" text="Item" prefWidth="160"/>
+            <TableColumn fx:id="colSku" text="SKU" prefWidth="95"/>
+            <TableColumn fx:id="colTipo" text="Tipo" prefWidth="95"/>
+            <TableColumn fx:id="colDelta" text="Variação" prefWidth="75"/>
+            <TableColumn fx:id="colAnterior" text="Qtd. anterior" prefWidth="90"/>
+            <TableColumn fx:id="colNova" text="Qtd. nova" prefWidth="80"/>
+            <TableColumn fx:id="colUsuario" text="Operador" prefWidth="130"/>
+            <!-- <TableColumn fx:id="colResponsavel" text="Responsável do item" prefWidth="145"/> -->
+            <TableColumn fx:id="colOrigem" text="Origem" prefWidth="90"/>
+            <!-- <TableColumn fx:id="colMotivo" text="Motivo" prefWidth="140"/> -->
+        </columns>
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+    </TableView>
+</VBox>

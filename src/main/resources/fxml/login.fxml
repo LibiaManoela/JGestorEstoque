@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="br.com.estoque.controller.LoginController"
+           styleClass="tela-login">
+    <VBox alignment="CENTER" spacing="18" maxWidth="430" styleClass="cartao-login">
+        <padding>
+            <Insets top="38" right="40" bottom="36" left="40"/>
+        </padding>
+
+        <StackPane styleClass="login-icone">
+            <FontIcon iconLiteral="fth-package" iconSize="28" iconColor="#FFFFFF"/>
+        </StackPane>
+        <VBox alignment="CENTER" spacing="5">
+            <Label text="Gestor de Estoque" styleClass="titulo-login"/>
+            <Label text="Entre para acessar o controle de materiais"
+                   styleClass="subtitulo-login" wrapText="true"/>
+        </VBox>
+
+        <VBox spacing="7">
+            <Label text="Login ou matrícula" styleClass="rotulo-campo"/>
+            <TextField fx:id="campoLogin" promptText="Ex.: COL-042"
+                       onAction="#entrar" prefHeight="42"/>
+        </VBox>
+        <VBox spacing="7">
+            <Label text="Senha" styleClass="rotulo-campo"/>
+            <PasswordField fx:id="campoSenha" promptText="Digite sua senha"
+                           onAction="#entrar" prefHeight="42"/>
+        </VBox>
+
+        <Label fx:id="mensagemErro" styleClass="mensagem-erro" wrapText="true"
+               visible="false" managed="false"/>
+        <Label fx:id="mensagemStatus" text=" " styleClass="subtitulo-login"
+               visible="false" managed="true"/>
+
+        <Button fx:id="botaoEntrar" text="Entrar" onAction="#entrar"
+                styleClass="botao-login" maxWidth="Infinity" prefHeight="44">
+            <graphic>
+                <FontIcon iconLiteral="fth-log-in" iconSize="16" iconColor="#FFFFFF"/>
+            </graphic>
+        </Button>
+
+        <Label text="Acesso demonstrativo: a sessão termina ao fechar o aplicativo."
+               styleClass="subtitulo-login" wrapText="true" maxWidth="330"/>
+    </VBox>
+</StackPane>
